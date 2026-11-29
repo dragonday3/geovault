@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from tests.helpers import PASSWORD, add_favourite, make_user
+from tests.helpers import PASSWORD, add_favourite, consent, make_user
 
 # --- PATCH /api/users/me (OWASP API3: property-level authorization) -------------------------
 
@@ -115,7 +115,8 @@ def test_deleted_email_can_register_again(client):
     u = make_user(client)
     client.request("DELETE", "/api/users/me", json={"password": PASSWORD}, headers=u["headers"])
     r = client.post(
-        "/api/auth/register", json={"email": u["email"], "password": PASSWORD, "display_name": "Again"}
+        "/api/auth/register",
+        json={"email": u["email"], "password": PASSWORD, "display_name": "Again", **consent()},
     )
     assert r.status_code == 202
     assert client.post("/api/auth/login", json={"email": u["email"], "password": PASSWORD}).status_code == 200

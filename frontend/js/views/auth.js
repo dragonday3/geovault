@@ -1,6 +1,7 @@
 // Sign in / register.
 import { register, signIn } from "../api.js";
 import { clear, formError, h, icon } from "../dom.js";
+import { NOTICE_VERSION } from "./privacy.js";
 
 export async function render(ctx, params) {
   const isRegister = params.mode === "register";
@@ -15,6 +16,9 @@ export async function render(ctx, params) {
     "aria-describedby": isRegister ? "pw-hint" : null,
   });
   const name = isRegister ? h("input", { class: "input", type: "text", name: "display_name", required: true, maxlength: "60", autocomplete: "nickname" }) : null;
+  // Explicit consent: both boxes start unticked and the server refuses registration without them.
+  const accept = isRegister ? h("input", { type: "checkbox", name: "accept_notice", required: true }) : null;
+  const adult = isRegister ? h("input", { type: "checkbox", name: "adult", required: true }) : null;
   const submit = h("button", { class: "btn btn-brass btn-block", type: "submit" }, icon(isRegister ? "plus" : "vault", "i i-sm"), isRegister ? "Create my vault" : "Open my vault");
 
   const form = h("form", { novalidate: false },
@@ -23,6 +27,9 @@ export async function render(ctx, params) {
     h("label", { class: "field" }, h("span", { text: "Email" }), email),
     h("label", { class: "field" }, h("span", { text: "Password" }), password,
       isRegister ? h("small", { id: "pw-hint", class: "hint", text: "12 or more characters. Passwords found in known breaches are refused." }) : null),
+    isRegister ? h("label", { class: "check" }, accept, h("span", {}, "I have read the ",
+      h("a", { href: "#/privacy", target: "_blank", rel: "noopener", text: "privacy notice" }), " and agree to GeoVault handling my information as it describes.")) : null,
+    isRegister ? h("label", { class: "check" }, adult, h("span", { text: "I am 18 or older." })) : null,
     submit);
 
   form.addEventListener("submit", async (e) => {
@@ -30,7 +37,7 @@ export async function render(ctx, params) {
     clear(errorSlot);
     submit.disabled = true;
     try {
-      if (isRegister) await register(email.value.trim(), password.value, name.value.trim());
+      if (isRegister) await register(email.value.trim(), password.value, name.value.trim(), NOTICE_VERSION);
       await signIn(email.value.trim(), password.value);
       ctx.navigate(target);
     } catch (err) {
@@ -49,7 +56,8 @@ export async function render(ctx, params) {
         : "Sign in to see your boxes, keys and notes." })),
     form,
     h("p", { class: "switch-line" }, isRegister ? "Already have a vault? " : "New here? ",
-      h("a", { href: isRegister ? "#/signin" : "#/register", text: isRegister ? "Sign in" : "Create a vault" })),
+      h("a", { href: isRegister ? "#/signin" : "#/register", text: isRegister ? "Sign in" : "Create a vault" }),
+      " · ", h("a", { href: "#/privacy", text: "Privacy notice" })),
     h("ul", { class: "promise", "aria-label": "How your places are protected" },
       h("li", {}, icon("lock"), h("span", { text: "Exact coordinates are shown only to you. Anyone else gets the same answer as for a box that does not exist." })),
       h("li", {}, icon("cell"), h("span", { text: "When you share, the server snaps the location to a 100 m, 500 m or 1 km grid cell." })),

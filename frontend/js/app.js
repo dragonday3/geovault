@@ -10,6 +10,7 @@ import * as auth from "./views/auth.js";
 import * as box from "./views/box.js";
 import * as hall from "./views/hall.js";
 import * as keys from "./views/keys.js";
+import * as privacy from "./views/privacy.js";
 import * as share from "./views/share.js";
 import * as vault from "./views/vault.js";
 
@@ -96,6 +97,8 @@ const ROUTES = [
   [/^#\/vault\/new$/, vault, "vault", true, { mode: "new" }],
   [/^#\/vault\/([0-9a-f-]{36})$/, box, "vault", true],
   [/^#\/keys$/, keys, "keys", true],
+  [/^#\/privacy$/, privacy, "hall", false],
+  [/^#\/consent$/, privacy, "hall", true, { mode: "consent" }],
   [/^#\/account$/, account, "account", true],
   [/^#\/admin(?:\/(users|register))?$/, admin, "admin", true],
 ];
@@ -113,6 +116,10 @@ async function route() {
     const m = path.match(pattern);
     if (!m) continue;
     if (needsAuth && !session.signedIn) { ctx.navigate(`#/signin?next=${encodeURIComponent(path)}`); return; }
+    // An account that has not accepted the current privacy notice must do so first.
+    if (session.signedIn && session.user && !session.user.consent_current && mod !== privacy) {
+      ctx.navigate(`#/consent?next=${encodeURIComponent(path)}`); return;
+    }
     if (mod === admin && !session.isAdmin) { toast("The register is for administrators.", "error"); ctx.navigate("#/hall"); return; }
     view = mod; tab = tabId; params = { ...params, ...extra, match: m };
     break;

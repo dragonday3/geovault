@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=30)
+    # Where privacy requests and complaints go (APP 1.4(e); DPDP s.8(9)). Empty = not configured.
+    privacy_contact: str = Field(default="", max_length=200)
 
     @field_validator("jwt_secret")
     @classmethod

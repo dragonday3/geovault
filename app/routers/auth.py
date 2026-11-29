@@ -102,9 +102,17 @@ def register(
         return _error(429, "Too many requests. Try again later.", headers={"Retry-After": str(wait)})
     limiter.hit(ip)
 
-    user_id = svc.register(conn, body.email, body.password, body.display_name)
+    user_id = svc.register(conn, body.email, body.password, body.display_name, body.notice_version)
     if user_id:
         audit(conn, request, "auth.register", actor_id=user_id, target_type="user", target_id=user_id)
+        audit(
+            conn,
+            request,
+            "user.consent",
+            actor_id=user_id,
+            target_type="notice",
+            target_id=body.notice_version,
+        )
     else:
         audit(conn, request, "auth.register_duplicate")  # no email stored
     # Identical response either way: registration cannot be used to test which emails exist.

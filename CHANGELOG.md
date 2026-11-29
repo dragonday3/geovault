@@ -4,6 +4,32 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-2b: notice, consent and age declaration (2026-11-29)
+- **Privacy notice** at `#/privacy` (APP 1/5; DPDP s.5, r.3), written in plain language. It
+  covers:
+  - who is responsible, what is collected and why, and who sees what (cloaking explained);
+  - the OSM and Bhuvan disclosures;
+  - where data is stored, with a retention table;
+  - rights and how to withdraw consent;
+  - adults only;
+  - contact and complaints (OAIC, Data Protection Board);
+  - versioning.
+  It is linked from registration and the Hall.
+- **Explicit consent** (DPDP s.6):
+  - registration requires an unticked "I have read the privacy notice" box, tied to the
+    *current* `NOTICE_VERSION`, and an **18+ declaration** (s.9);
+  - both are stored (`users.notice_version`, `consented_at`, `adult_confirmed_at`; migration
+    0011, with a DB check that the record is complete) and audited as `user.consent`;
+  - accounts that accepted an older notice, or none, are sent to `#/consent` until they
+    accept (`GET /api/users/me` returns `consent_current`; `POST /api/users/me/consent`);
+  - the export includes the consent record.
+- `GET /api/privacy-notice`: version and contact. The contact comes from
+  `GEOVAULT_PRIVACY_CONTACT`, so no personal address is committed.
+- The label field warns that it is shown as written to people you share with.
+- A test keeps the notice view's version equal to the server's.
+- Tests: 16 new (341 total). Mutation-checked: an unticked box accepted, any notice version
+  accepted, under-18 accepted, and consent always current are each caught.
+
 ### Privacy P3-2: privacy impact assessment (2026-11-29)
 - `docs/privacy/pia.md`: an OAIC-method PIA. It covers:
   - applicability (the Privacy Act small-business exemption; the DPDP Act and phased Rules;

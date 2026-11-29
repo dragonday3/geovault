@@ -13,6 +13,7 @@ import psycopg
 import pytest
 
 from app.routers.auth import CSRF_COOKIE, CSRF_HEADER, REFRESH_COOKIE
+from tests.helpers import consent
 
 PASSWORD = "correct horse battery staple 42"
 
@@ -23,7 +24,8 @@ def new_email() -> str:
 
 def register(client, email, password=PASSWORD, display_name="Test User"):
     return client.post(
-        "/api/auth/register", json={"email": email, "password": password, "display_name": display_name}
+        "/api/auth/register",
+        json={"email": email, "password": password, "display_name": display_name, **consent()},
     )
 
 
@@ -101,7 +103,7 @@ def test_register_rejects_extra_fields_mass_assignment(client, conn):
     email = new_email()
     r = client.post(
         "/api/auth/register",
-        json={"email": email, "password": PASSWORD, "display_name": "Eve", "role": "admin"},
+        json={"email": email, "password": PASSWORD, "display_name": "Eve", "role": "admin", **consent()},
     )
     assert r.status_code == 422
     assert conn.execute("SELECT count(*) FROM users WHERE email = %s", (email,)).fetchone()[0] == 0
@@ -361,7 +363,7 @@ def test_auth_events_are_audited_without_secrets(client, conn):
             (user_id, str(user_id)),
         )
     ]
-    assert actions == ["auth.register", "auth.login_failure", "auth.login_success"]
+    assert actions == ["auth.register", "user.consent", "auth.login_failure", "auth.login_success"]
 
     dump = " ".join(str(v) for row in conn.execute("SELECT * FROM audit_log").fetchall() for v in row)
     for secret in (PASSWORD, "wrong password here", "another wrong one", email):

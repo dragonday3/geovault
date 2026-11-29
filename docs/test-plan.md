@@ -5,7 +5,7 @@
 | Purpose | Authorised security assessment of GeoVault running on the developer's own machine |
 | Standards | OWASP Web Security Testing Guide (WSTG v4.2), OWASP API Security Top 10 (2023), CVSS v3.1 |
 | Threat model | [threat-model.md](threat-model.md). Every test case below traces to a threat there |
-| Status | Secure-mode controls: **automated and passing** (324 tests in CI). Manual assessment: **planned**. Lab-mode assessment: blocked until milestone 11 exists |
+| Status | Secure-mode controls: **automated and passing** (341 tests in CI). Manual assessment: **planned**. Lab-mode assessment: blocked until milestone 11 exists |
 
 ## 1. Scope and rules of engagement
 

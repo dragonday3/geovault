@@ -105,7 +105,7 @@ async function renderDeposit(ctx, params) {
 
   const form = h("form", {},
     errorSlot,
-    h("label", { class: "field" }, h("span", { text: "Label" }), label),
+    h("label", { class: "field" }, h("span", { text: "Label" }), label, h("small", { class: "hint", text: "Shown as written to anyone you share this box with." })),
     h("div", { class: "field" }, h("span", { class: "field-label", text: "Exact spot" }), where,
       place ? h("small", { class: "hint", text: `From the public place “${place.properties.name}”. Shared views never reveal this link.` }) : null),
     h("label", { class: "field" }, h("span", { text: "Private note" }), note),

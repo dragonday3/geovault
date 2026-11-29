@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from app.database import Conn
 from app.deps import AuthUser, get_login_limiter, no_store
 from app.routers.auth import _clear_session_cookies
+from app.schemas.auth import ConsentFields as ConsentIn
 from app.schemas.auth import UserOut
 from app.schemas.users import DeleteAccountIn, UserUpdateIn
 from app.security.audit import audit, client_ip
@@ -25,10 +26,17 @@ router = APIRouter(prefix="/api/users", tags=["users"], dependencies=[Depends(no
 
 @router.get("/me", response_model=UserOut)
 def me(user: AuthUser, conn: Conn):
-    return conn.execute(
-        "SELECT id, email, display_name, role, created_at FROM users WHERE id = %s",
-        (user.id,),
-    ).fetchone()
+    return svc.get_me(conn, user.id)
+
+
+@router.post("/me/consent", response_model=UserOut)
+def consent(body: ConsentIn, user: AuthUser, conn: Conn, request: Request):
+    """Accept the current privacy notice and confirm 18+ (asked again whenever the notice changes)."""
+    row = svc.record_consent(conn, user.id, body.notice_version)
+    audit(
+        conn, request, "user.consent", actor_id=user.id, target_type="notice", target_id=body.notice_version
+    )
+    return row
 
 
 @router.patch("/me", response_model=UserOut)

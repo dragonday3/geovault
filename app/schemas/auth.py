@@ -7,14 +7,34 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
 
+from app.privacy import NOTICE_VERSION
 from app.security.passwords import MAX_LENGTH, password_problem
 
 DISPLAY_NAME = Field(min_length=1, max_length=60, pattern=r"^[^\x00-\x1f\x7f<>]+$")
 
 
-class RegisterIn(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+class ConsentFields(BaseModel):
+    """Explicit consent to the CURRENT privacy notice and the 18+ declaration.
 
+    Literal[True] means an unticked box (false), a missing field or a stale notice version is
+    a 422: consent cannot be implied or defaulted (DPDP s.6: free, specific, informed,
+    unambiguous, by clear affirmative action).
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    accept_notice: Literal[True]
+    notice_version: str = Field(max_length=10)
+    adult: Literal[True]
+
+    @field_validator("notice_version")
+    @classmethod
+    def _current(cls, v: str) -> str:
+        if v != NOTICE_VERSION:
+            raise ValueError("The privacy notice has changed. Read the current version and try again.")
+        return v
+
+
+class RegisterIn(ConsentFields):
     email: EmailStr = Field(max_length=254)
     password: str = Field(min_length=1, max_length=MAX_LENGTH)
     display_name: str = DISPLAY_NAME
@@ -59,3 +79,4 @@ class UserOut(BaseModel):
     display_name: str
     role: Literal["user", "admin"]
     created_at: datetime
+    consent_current: bool  # false: the user must accept the current privacy notice

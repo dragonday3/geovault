@@ -110,8 +110,19 @@ export async function signIn(email, password) {
   await loadUser();
 }
 
-export async function register(email, password, displayName) {
-  await api("/api/auth/register", { method: "POST", body: { email, password, display_name: displayName }, auth: false });
+// Consent is explicit and tied to the notice version the user was shown (DPDP s.6, APP 5).
+export async function register(email, password, displayName, noticeVersion) {
+  await api("/api/auth/register", {
+    method: "POST", auth: false,
+    body: { email, password, display_name: displayName, accept_notice: true, notice_version: noticeVersion, adult: true },
+  });
+}
+
+export async function acceptNotice(noticeVersion) {
+  session.user = await api("/api/users/me/consent", {
+    method: "POST", body: { accept_notice: true, notice_version: noticeVersion, adult: true },
+  });
+  emit();
 }
 
 export async function signOut() {

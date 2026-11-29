@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 
 from psycopg import Connection
 
+from app.privacy import NOTICE_VERSION
 from app.services import photos
 
 ANONYMISED_NAME = "Deleted user"
@@ -25,13 +26,31 @@ class LastAdminError(Exception):
     pass
 
 
+_ME_COLUMNS = (
+    "id, email, display_name, role, created_at, notice_version IS NOT DISTINCT FROM %s AS consent_current"
+)
+
+
+def get_me(conn: Connection, user_id: uuid.UUID) -> dict:
+    return conn.execute(
+        f"SELECT {_ME_COLUMNS} FROM users WHERE id = %s",  # noqa: S608 - constant column list
+        (NOTICE_VERSION, user_id),
+    ).fetchone()
+
+
 def update_display_name(conn: Connection, user_id: uuid.UUID, display_name: str) -> dict:
     return conn.execute(
-        """
-        UPDATE users SET display_name = %s WHERE id = %s AND deleted_at IS NULL
-        RETURNING id, email, display_name, role, created_at
-        """,
-        (display_name, user_id),
+        f"UPDATE users SET display_name = %s WHERE id = %s AND deleted_at IS NULL RETURNING {_ME_COLUMNS}",  # noqa: S608
+        (display_name, user_id, NOTICE_VERSION),
+    ).fetchone()
+
+
+def record_consent(conn: Connection, user_id: uuid.UUID, notice_version: str) -> dict:
+    """Accept the current privacy notice and confirm 18+ (re-consent after a notice change)."""
+    return conn.execute(
+        "UPDATE users SET notice_version = %s, consented_at = now(), adult_confirmed_at = now() "  # noqa: S608
+        f"WHERE id = %s AND deleted_at IS NULL RETURNING {_ME_COLUMNS}",
+        (notice_version, user_id, NOTICE_VERSION),
     ).fetchone()
 
 
@@ -75,7 +94,8 @@ def export_data(conn: Connection, user_id: uuid.UUID) -> dict:
     share recipients appear by display name only, never by email.
     """
     profile = conn.execute(
-        "SELECT id, email, display_name, role, created_at, last_login_at FROM users WHERE id = %s",
+        "SELECT id, email, display_name, role, created_at, last_login_at, notice_version, consented_at, "
+        "adult_confirmed_at FROM users WHERE id = %s",
         (user_id,),
     ).fetchone()
     favourites = conn.execute(

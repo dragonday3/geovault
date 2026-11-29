@@ -293,6 +293,22 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .search .i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--on-vault-3); pointer-events: none; }
 .search .input { padding-left: 36px; }
 .hint { font-size: 12.5px; color: var(--on-vault-3); }
+
+/* Consent checkboxes (registration and re-consent) */
+.check { display: flex; align-items: flex-start; gap: 10px; margin: 12px 0; font-size: 13.5px; color: var(--on-vault-2); cursor: pointer; }
+.check input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: var(--brass-400); }
+.check a { color: var(--brass-200); }
+
+/* Privacy notice */
+.notice-section { margin-top: 18px; }
+.notice-section p, .notice-list { font-size: 13.5px; line-height: 1.55; color: var(--on-vault-2); }
+.notice-list { margin: 6px 0 0; padding-left: 18px; }
+.notice-list li + li { margin-top: 6px; }
+.notice-list + p { margin-top: 10px; }
+.notice-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.notice-table th, .notice-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--vault-rule); color: var(--on-vault-2); }
+.notice-table thead th { color: var(--on-vault-3); font-weight: 600; border-top: 0; }
+.notice-table tbody th { font-weight: 560; color: var(--on-vault); width: 42%; }
 .form-error {
   display: flex; gap: 8px; align-items: flex-start;
   padding: 9px 11px; margin-bottom: 14px;

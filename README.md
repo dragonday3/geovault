@@ -125,7 +125,7 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 ## Testing
 
 ```powershell
-docker compose -f compose.test.yml run --rm --build test   # 324 tests, ~45 s after the image is built
+docker compose -f compose.test.yml run --rm --build test   # 341 tests, ~45 s after the image is built
 docker compose -f compose.test.yml down -v                 # remove the throwaway test database
 ```
 
@@ -221,6 +221,9 @@ Gitleaks, private-key detection and file hygiene before every local commit:
   removes IP addresses from audit events after 365 days (DPDP Rules one year; CERT-In 180 days, enforced in code),
   and deletes events after 400 days. See **[docs/privacy/retention.md](docs/privacy/retention.md)**
   and the personal-information inventory **[docs/privacy/pi-inventory.md](docs/privacy/pi-inventory.md)**.
+- **Notice and consent:** an in-app privacy notice (`#/privacy`); registration requires explicit
+  consent to the current notice version plus an 18+ declaration, both recorded and audited.
+  Existing accounts re-consent when the notice changes.
 - **Privacy impact assessment:** all 13 APPs plus the DPDP Act 2023 and Rules 2025, an
   APP-vs-DPDP comparison, findings and an action plan. See **[docs/privacy/pia.md](docs/privacy/pia.md)**.
 - **Audit log:** registration, login success/failure, rate limiting, refresh, reuse detection,

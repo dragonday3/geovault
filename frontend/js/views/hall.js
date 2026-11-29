@@ -38,7 +38,8 @@ export async function render(ctx) {
     chips,
     statusLine,
     list,
-    h("div", { class: "sources" }, h("h2", { class: "section-title", text: "Data sources" }), sourceList));
+    h("div", { class: "sources" }, h("h2", { class: "section-title", text: "Data sources" }), sourceList,
+      h("p", { class: "fine" }, h("a", { href: "#/privacy", text: "Privacy notice" }))));
 
   // ---------------------------------------------------------------- categories
   async function loadCategories() {

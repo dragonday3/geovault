@@ -90,6 +90,23 @@ How to use it:
 Explains the three protections in plain words. Errors are deliberately vague ("Invalid email or
 password"), so nobody can find out which emails have accounts.
 
+Creating a vault needs two ticked boxes:
+- "I have read the privacy notice", which is tied to the notice's current version;
+- "I am 18 or older".
+
+Both are recorded. If the privacy notice changes later, signing in shows **Please review our
+privacy notice** until you accept the new version.
+
+### 3.3a Privacy notice
+
+`#/privacy`, linked from the sign-up form and the bottom of the Hall. In plain language, it
+explains:
+- what is collected and why, and who sees what;
+- the map-tile disclosure to OpenStreetMap;
+- where data is stored and how long each kind is kept;
+- your rights;
+- the contact (set by the operator with `GEOVAULT_PRIVACY_CONTACT`) and where to complain.
+
 ### 3.4 My vault: your private boxes
 
 ![My vault](images/ui-vault.webp)
@@ -189,7 +206,7 @@ flowchart LR
 | Frontend | Plain JavaScript modules (no framework), Leaflet for the map, a hash router (`#/vault/…`). Fonts and Leaflet are served from our own server. | `frontend/` |
 | Data | One-time snapshots of open data, checksummed, imported offline. | `data/` |
 | GeoServer | Optional OGC map server for GIS tools. | `geoserver/`, `docker-compose.yml` |
-| Tests and CI | 324 tests against a real database, plus five CI jobs on every push. | `tests/`, `.github/workflows/ci.yml` |
+| Tests and CI | 341 tests against a real database, plus five CI jobs on every push. | `tests/`, `.github/workflows/ci.yml` |
 
 **Life of a request,** for example opening Box 005:
 1. The browser sends `GET /api/favourites/<id>` with `Authorization: Bearer <access token>`.
@@ -238,7 +255,7 @@ so asking repeatedly can't be averaged back to the truth.
 | M13 | Threat model and test plan | STRIDE analysis and a localhost pentest plan, all traced to tests |
 | **M11** | **Lab mode** | **Not built.** A deliberately vulnerable localhost-only variant for the pentest exercise; to be implemented by the developer (plan in the local `CLAUDE.md`) |
 
-Numbers worth quoting: **29,402** real places across three cities; **324** automated tests; **5**
+Numbers worth quoting: **29,402** real places across three cities; **341** automated tests; **5**
 CI security jobs on every push; **16/16** GeoServer verification checks. **Every key control
 was mutation-checked:** the protection was deliberately removed to confirm a test fails.
 
@@ -378,7 +395,7 @@ checks it fails."
 **"How do you know your security controls work?"**
 "Each control has a test, and I mutation-checked the important ones: I deliberately removed the
 ownership check, the admin guard, the cloaking and the EXIF stripping, and confirmed the right
-tests failed before restoring them. CI runs 324 tests plus secret, dependency and container
+tests failed before restoring them. CI runs 341 tests plus secret, dependency and container
 scans on every push."
 
 **"Why strip photo metadata by rebuilding the image?"**

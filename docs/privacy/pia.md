@@ -18,20 +18,20 @@ GeoVault's design is already privacy-protective:
 - users can export their data and delete their account;
 - a retention job erases what is no longer needed.
 
-The assessment found **one compliance defect that has already been fixed**, and **eight open
-actions**. Most of them concern the *legal paperwork around* the system (notice, consent,
+The assessment found **one compliance defect that has already been fixed**, and **eight
+actions**. P3-2b completed the user-facing ones (A1, A2, A3, A5, and A7 in part). Most of them concern the *legal paperwork around* the system (notice, consent,
 children, complaints), not its security.
 
 | # | Finding | Rating | Status |
 |---|---|---|---|
 | F1 | P3-1 nulled audit IP addresses after 180 days (the CERT-In minimum). DPDP Rules r.6(1)(e) and r.8(3) require logs and the associated personal data for **one year**. | High (compliance) | **Fixed in this milestone:** floor raised to 365 days in code, with tests and a mutation check |
-| F2 | There is **no privacy policy or collection notice**: APP 1, APP 5, DPDP s.5 and r.3 | High | Open: A1 |
-| F3 | There is **no recorded consent** tied to a notice version: DPDP s.6 | High (IN) | Open: A2 |
-| F4 | There is **no age gate**: DPDP s.9 requires verifiable parental consent for anyone under 18; Australia's Children's Online Privacy Code is coming | Medium | Open: A3 |
+| F2 | There is **no privacy policy or collection notice**: APP 1, APP 5, DPDP s.5 and r.3 | High | **Done (P3-2b):** `#/privacy` notice, linked from registration and the Hall |
+| F3 | There is **no recorded consent** tied to a notice version: DPDP s.6 | High (IN) | **Done (P3-2b):** explicit consent required and stored with notice version and time; re-consent when the notice changes |
+| F4 | There is **no age gate**: DPDP s.9 requires verifiable parental consent for anyone under 18; Australia's Children's Online Privacy Code is coming | Medium | **Done (P3-2b):** 18+ declaration required and recorded |
 | F5 | **DPDP r.8(3)** requires processing data and logs to be kept for at least a year, even after the purpose ends. Account deletion erases identity immediately. | Medium (interpretation) | Open: A4 |
-| F6 | **No published contact point or grievance process**: APP 1.4(e), DPDP s.8(9)–(10), s.13 | Medium | Open: A5 |
+| F6 | **No published contact point or grievance process**: APP 1.4(e), DPDP s.8(9)–(10), s.13 | Medium | **Done in the product (P3-2b):** the notice shows the configured contact (`GEOVAULT_PRIVACY_CONTACT`), a 30-day response target, and the OAIC and Data Protection Board as escalation routes. Operationally open until a real contact exists at deployment. |
 | F7 | **No breach response plan** yet: the NDB scheme, DPDP r.7 (72 hours) and CERT-In (6 hours) | Medium | Open: A6, which is milestone P3-3 |
-| F8 | **Map tiles** disclose the viewed area and IP address to OpenStreetMap; free-text labels are shared as written | Low | Open: A7 |
+| F8 | **Map tiles** disclose the viewed area and IP address to OpenStreetMap; free-text labels are shared as written | Low | **Partly done (P3-2b):** both are disclosed in the notice, and the label field warns that it is shown as written. A tile proxy is still open. |
 | F9 | **Processor terms** (AWS) and **log location** must be settled before deployment | Low now (not deployed) | Open: A8, at C4 |
 
 ## 2. Applicability

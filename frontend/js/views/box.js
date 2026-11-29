@@ -240,7 +240,7 @@ export async function render(ctx, params) {
     const errorSlot = h("div");
     const save = h("button", { class: "btn btn-ghost", type: "submit" }, "Save details");
     const form = h("form", {}, errorSlot,
-      h("label", { class: "field" }, h("span", { text: "Label" }), label),
+      h("label", { class: "field" }, h("span", { text: "Label" }), label, h("small", { class: "hint", text: "Shown as written to anyone you share this box with." })),
       h("label", { class: "field" }, h("span", { text: "Private note" }), note),
       save);
     form.addEventListener("submit", async (e) => {

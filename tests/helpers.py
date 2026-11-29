@@ -5,6 +5,13 @@ import uuid
 PASSWORD = "correct horse battery staple 42"
 
 
+def consent() -> dict:
+    """The explicit consent fields every registration must carry (privacy notice + 18+)."""
+    from app.privacy import NOTICE_VERSION
+
+    return {"accept_notice": True, "notice_version": NOTICE_VERSION, "adult": True}
+
+
 def new_email() -> str:
     return f"user-{uuid.uuid4().hex[:12]}@example.com"
 
@@ -20,7 +27,7 @@ def make_user(client, dsn=None, *, admin=False, display_name="Test User"):
     email = new_email()
     r = client.post(
         "/api/auth/register",
-        json={"email": email, "password": PASSWORD, "display_name": display_name},
+        json={"email": email, "password": PASSWORD, "display_name": display_name, **consent()},
     )
     assert r.status_code == 202, r.text
     if admin:

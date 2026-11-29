@@ -27,7 +27,9 @@ class LoginResult:
     known_account_id: uuid.UUID | None  # for the audit trail on failure; never returned to client
 
 
-def register(conn: Connection, email: str, password: str, display_name: str) -> uuid.UUID | None:
+def register(
+    conn: Connection, email: str, password: str, display_name: str, notice_version: str
+) -> uuid.UUID | None:
     """Create the account; return its id, or None if the email is already registered.
 
     The password is hashed BEFORE the uniqueness check, so a duplicate registration costs
@@ -36,11 +38,13 @@ def register(conn: Connection, email: str, password: str, display_name: str) -> 
     pw_hash = hash_password(password)
     row = conn.execute(
         """
-        INSERT INTO users (email, password_hash, display_name) VALUES (%s, %s, %s)
+        INSERT INTO users
+            (email, password_hash, display_name, notice_version, consented_at, adult_confirmed_at)
+        VALUES (%s, %s, %s, %s, now(), now())
         ON CONFLICT (email) DO NOTHING
         RETURNING id
         """,
-        (email, pw_hash, display_name),
+        (email, pw_hash, display_name, notice_version),
     ).fetchone()
     return row["id"] if row else None
 

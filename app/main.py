@@ -13,7 +13,7 @@ from app import migrate
 from app.config import Settings, get_settings
 from app.database import create_pool
 from app.observability import RequestContext, configure_logging
-from app.routers import admin, auth, favourites, places, sharing, users
+from app.routers import admin, auth, favourites, places, privacy, sharing, users
 from app.schemas.places import Health
 from app.security.headers import SecurityHeaders
 from app.security.rate_limit import LoginLimiter, RateLimiter
@@ -89,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(admin.router)
     app.include_router(favourites.router)
     app.include_router(sharing.router)
+    app.include_router(privacy.router)
 
     # Mounted last so /api/* and /docs take precedence over static files.
     app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
