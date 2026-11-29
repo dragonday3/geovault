@@ -4,6 +4,21 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-4: Essential Eight and risk register (2026-11-29)
+- `docs/privacy/essential-eight.md`: a self-assessment against the Essential Eight Maturity
+  Model (November 2023), with each strategy mapped to what GeoVault actually runs.
+  - Overall **Maturity Level 0** (no MFA, no backups, workstation unverified).
+  - Strong on patching of the app's own components and on admin privilege restriction.
+  - Adopted patch SLAs: 48 h for critical or exploited; 2 weeks for other fixable
+    HIGH/CRITICAL.
+  - Actions E1–E5.
+- **CI runs daily** (02:17 UTC) as well as on push, so a newly published CVE in a pinned
+  dependency or the base image fails CI without a new commit.
+- `docs/privacy/risk-register.csv` + `.md`: 25 risks (11 open, 8 accepted, 6 closed) from the
+  threat model, PIA, Drill 1, geovault-infra C1–C3, the cost estimate and Essential Eight.
+  Likelihood × impact with inherent and residual ratings. A unit test keeps scores, ratings
+  and required fields consistent.
+
 ### Privacy P3-3: breach and incident response (2026-11-29)
 - `docs/privacy/breach-response.md`. It covers:
   - the clocks for CERT-In (6 h), DPDP r.7 (users and Board without delay; Board report in

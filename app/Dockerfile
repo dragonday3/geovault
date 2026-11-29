@@ -35,6 +35,7 @@ COPY --chown=root:root db/migrations/ /srv/db/migrations/
 COPY --chown=root:root frontend/ /srv/frontend/
 COPY --chown=root:root data/ /srv/data/
 COPY --chown=root:root tests/ /srv/tests/
+COPY --chown=root:root docs/privacy/risk-register.csv /srv/docs/privacy/risk-register.csv
 USER 10001:10001
 CMD ["pytest"]
 

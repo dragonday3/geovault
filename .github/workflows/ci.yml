@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Daily re-scan (Essential Eight: daily vulnerability scanning of internet-facing services).
+    # Trivy and pip-audit pull fresh advisories, so a new CVE fails CI with no new commit.
+    - cron: "17 2 * * *"
 
 permissions:
   contents: read  # least privilege: no job can write to the repo
