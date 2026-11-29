@@ -4,6 +4,32 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-3: breach and incident response (2026-11-29)
+- `docs/privacy/breach-response.md`. It covers:
+  - the clocks for CERT-In (6 h), DPDP r.7 (users and Board without delay; Board report in
+    72 h) and NDB (assess in 30 days; OAIC and individuals as soon as practicable);
+  - roles and six phases;
+  - detection queries;
+  - harm assessment for GeoVault's data;
+  - six playbooks (leaked link, stolen session, credential stuffing, database exposure, admin
+    compromise, cloud misconfiguration);
+  - notification templates;
+  - the incident log format (`incident-register.csv`, empty).
+- Operator tooling, `app/services/incident.py`:
+  - `app.manage security-report [--hours]` groups security-relevant audit events and lists
+    the top failed-sign-in sources;
+  - `revoke-sessions` and `revoke-shares` (`--email` or `--all`) contain an incident without
+    deleting evidence;
+  - each containment action is audited as `system.incident_*`.
+- **Drill 1** on the local stack (leaked share link):
+  - detected in about 1.8 s and contained in about 3.2 s of tool time; the link went from
+    200 to 404;
+  - finding: client addresses behind Docker NAT all appear as the gateway, so trusted proxy
+    headers are needed for C4.
+- Tests: 9 new (350 total). Mutation-checked: per-user revocation hitting everyone, per-owner
+  share revocation hitting everyone, and unaudited containment are each caught.
+- PIA action A6 closed.
+
 ### Privacy P3-2b: notice, consent and age declaration (2026-11-29)
 - **Privacy notice** at `#/privacy` (APP 1/5; DPDP s.5, r.3), written in plain language. It
   covers:

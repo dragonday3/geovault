@@ -125,7 +125,7 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 ## Testing
 
 ```powershell
-docker compose -f compose.test.yml run --rm --build test   # 341 tests, ~45 s after the image is built
+docker compose -f compose.test.yml run --rm --build test   # 350 tests, ~45 s after the image is built
 docker compose -f compose.test.yml down -v                 # remove the throwaway test database
 ```
 
@@ -224,6 +224,9 @@ Gitleaks, private-key detection and file hygiene before every local commit:
 - **Notice and consent:** an in-app privacy notice (`#/privacy`); registration requires explicit
   consent to the current notice version plus an 18+ declaration, both recorded and audited.
   Existing accounts re-consent when the notice changes.
+- **Incident response:** a breach plan with the CERT-In 6-hour, DPDP 72-hour and NDB 30-day
+  clocks, six playbooks and notification templates; operator tools `security-report`,
+  `revoke-sessions` and `revoke-shares`, all audited. See **[docs/privacy/breach-response.md](docs/privacy/breach-response.md)**.
 - **Privacy impact assessment:** all 13 APPs plus the DPDP Act 2023 and Rules 2025, an
   APP-vs-DPDP comparison, findings and an action plan. See **[docs/privacy/pia.md](docs/privacy/pia.md)**.
 - **Audit log:** registration, login success/failure, rate limiting, refresh, reuse detection,

@@ -30,7 +30,7 @@ children, complaints), not its security.
 | F4 | There is **no age gate**: DPDP s.9 requires verifiable parental consent for anyone under 18; Australia's Children's Online Privacy Code is coming | Medium | **Done (P3-2b):** 18+ declaration required and recorded |
 | F5 | **DPDP r.8(3)** requires processing data and logs to be kept for at least a year, even after the purpose ends. Account deletion erases identity immediately. | Medium (interpretation) | Open: A4 |
 | F6 | **No published contact point or grievance process**: APP 1.4(e), DPDP s.8(9)–(10), s.13 | Medium | **Done in the product (P3-2b):** the notice shows the configured contact (`GEOVAULT_PRIVACY_CONTACT`), a 30-day response target, and the OAIC and Data Protection Board as escalation routes. Operationally open until a real contact exists at deployment. |
-| F7 | **No breach response plan** yet: the NDB scheme, DPDP r.7 (72 hours) and CERT-In (6 hours) | Medium | Open: A6, which is milestone P3-3 |
+| F7 | **No breach response plan** yet: the NDB scheme, DPDP r.7 (72 hours) and CERT-In (6 hours) | Medium | **Done (P3-3):** [breach-response.md](breach-response.md), with containment tooling and Drill 1 |
 | F8 | **Map tiles** disclose the viewed area and IP address to OpenStreetMap; free-text labels are shared as written | Low | **Partly done (P3-2b):** both are disclosed in the notice, and the label field warns that it is shown as written. A tile proxy is still open. |
 | F9 | **Processor terms** (AWS) and **log location** must be settled before deployment | Low now (not deployed) | Open: A8, at C4 |
 

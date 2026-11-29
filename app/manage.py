@@ -6,6 +6,11 @@ the server.
 
     docker compose exec api python -m app.manage promote-admin someone@example.com
     docker compose exec api python -m app.manage purge [--dry-run]   # daily retention run
+
+Incident response (docs/privacy/breach-response.md):
+    ... app.manage security-report [--hours 24]
+    ... app.manage revoke-sessions (--email someone@example.com | --all)
+    ... app.manage revoke-shares   (--email owner@example.com  | --all)
 """
 
 import argparse
@@ -31,6 +36,13 @@ def promote_admin(dsn: str, email: str) -> bool:
     return True
 
 
+def _hours(value: str) -> int:
+    n = int(value)
+    if not 1 <= n <= 24 * 400:
+        raise argparse.ArgumentTypeError("hours must be between 1 and 9600")
+    return n
+
+
 def main() -> None:
     from app.config import get_settings
 
@@ -40,6 +52,13 @@ def main() -> None:
     p.add_argument("email")
     pp = sub.add_parser("purge", help="apply the data-retention policy (docs/privacy/retention.md)")
     pp.add_argument("--dry-run", action="store_true", help="report what would be removed; change nothing")
+    sr = sub.add_parser("security-report", help="security-relevant audit events in a time window")
+    sr.add_argument("--hours", type=_hours, default=24, help="1 to 9600 (400 days)")
+    for name, what in (("revoke-sessions", "sign-in sessions"), ("revoke-shares", "shares and share links")):
+        rp = sub.add_parser(name, help=f"incident containment: revoke {what}")
+        scope = rp.add_mutually_exclusive_group(required=True)
+        scope.add_argument("--email", help="one account")
+        scope.add_argument("--all", action="store_true", help="every account")
     args = ap.parse_args()
 
     dsn = get_settings().database_url.get_secret_value()
@@ -53,6 +72,19 @@ def main() -> None:
         with psycopg.connect(dsn) as conn:
             result = purge(conn, dry_run=args.dry_run)
         print(("Would remove: " if args.dry_run else "Removed: ") + result.summary())
+    elif args.cmd in ("security-report", "revoke-sessions", "revoke-shares"):
+        from app.services import incident
+
+        with psycopg.connect(dsn) as conn:
+            if args.cmd == "security-report":
+                print(incident.security_report(conn, args.hours).render())
+                return
+            fn = incident.revoke_sessions if args.cmd == "revoke-sessions" else incident.revoke_shares
+            try:
+                n = fn(conn, None if args.all else args.email)
+            except incident.UnknownAccount:
+                sys.exit("No active account with that email.")
+        print(f"Revoked {n}.")
 
 
 if __name__ == "__main__":
