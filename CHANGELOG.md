@@ -4,6 +4,28 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-1: data inventory and retention (2026-11-29)
+- `docs/privacy/pi-inventory.md`: every personal-information element, with its location,
+  sensitivity, purpose, who can see it and its retention, all derived from the schema and code.
+  It also covers:
+  - a data-flow map;
+  - third parties reached from the browser (OSM tiles reveal the viewed area; Bhuvan only on
+    click);
+  - rights already supported (export, correction, erasure);
+  - gaps carried into the PIA.
+- Retention job (PRIV-003): `app/services/retention.py`, run as `app.manage purge [--dry-run]`,
+  in one transaction, with each run audited:
+  - expired refresh tokens are deleted (revoked-but-unexpired ones are kept for reuse
+    detection);
+  - shares are deleted 30 days after they end;
+  - audit IP and user agent are nulled after 180 days (the CERT-In minimum);
+  - audit events are deleted after 400 days;
+  - anonymised account rows are deleted after 400 days.
+  `RetentionPolicy` refuses audit retention under 180 days.
+- `docs/privacy/retention.md`: the policy, its reasons and scheduling.
+- Tests: 11 new (324 total). Mutation-checked: deleting revoked tokens, dropping the 180-day
+  floor, a committing dry run and keeping IPs are each caught.
+
 ### Data and map (2026-11-21)
 - **Far more places: 29,402 (was 3,295).** The OSM extract now covers every bus stop, BRT and
   bus station, railway station, halt and tram stop, plus hospitals, clinics, police and fire

@@ -5,6 +5,7 @@ promote someone via the API, so the first one must come from someone who already
 the server.
 
     docker compose exec api python -m app.manage promote-admin someone@example.com
+    docker compose exec api python -m app.manage purge [--dry-run]   # daily retention run
 """
 
 import argparse
@@ -37,6 +38,8 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("promote-admin", help="grant the admin role to an existing account")
     p.add_argument("email")
+    pp = sub.add_parser("purge", help="apply the data-retention policy (docs/privacy/retention.md)")
+    pp.add_argument("--dry-run", action="store_true", help="report what would be removed; change nothing")
     args = ap.parse_args()
 
     dsn = get_settings().database_url.get_secret_value()
@@ -44,6 +47,12 @@ def main() -> None:
         if not promote_admin(dsn, args.email):
             sys.exit("No active account with that email.")
         print("Promoted.")
+    elif args.cmd == "purge":
+        from app.services.retention import purge
+
+        with psycopg.connect(dsn) as conn:
+            result = purge(conn, dry_run=args.dry_run)
+        print(("Would remove: " if args.dry_run else "Removed: ") + result.summary())
 
 
 if __name__ == "__main__":
