@@ -31,8 +31,8 @@ location. It is treated as high here because of what it reveals.
 | 11 | Share link | `shares.share_token_hash` (SHA-256 only), `expires_at` | Capability (medium) | Anyone-with-the-link access | Owner. The token itself is shown once and never stored. | Expiry ≤ 30 days; deleted 30 days after it ends |
 | 12 | Refresh token | `refresh_tokens.token_hash` (SHA-256), `family_id`, times | Session (low) | Staying signed in; reuse detection | Nobody (hash only) | 14-day lifetime; **deleted 1 day after expiry**. Revoked-but-unexpired rows are kept for reuse detection. |
 | 13 | Audit event | `audit_log.action`, `target_type`, `target_id`, `actor_id` | Security record (low) | Accountability, incident investigation | Admins (Register screen) | **400 days**, then deleted |
-| 14 | IP address and browser user agent | `audit_log.ip`, `user_agent` | Network identifiers (medium) | Investigating abuse (failed logins, token reuse) | Admins | **180 days** (CERT-In minimum), then set to NULL; the event itself is kept |
-| 15 | Access log line (path without query string, status, duration, client IP, request ID) | stdout JSON (`app/observability.py`) | Technical (medium) | Operations, debugging | Operators with host access | Container log rotation (local). Under CERT-In the deployed retention must be ≥ 180 days (C4: CloudWatch, 400 days). Emails, tokens, share links and high-precision coordinates are redacted before writing. |
+| 14 | IP address and browser user agent | `audit_log.ip`, `user_agent` | Network identifiers (medium) | Investigating abuse (failed logins, token reuse) | Admins | **365 days** (DPDP Rules r.6(1)(e)/r.8(3) one year; CERT-In 180 days), then set to NULL; the event itself is kept |
+| 15 | Access log line (path without query string, status, duration, client IP, request ID) | stdout JSON (`app/observability.py`) | Technical (medium) | Operations, debugging | Operators with host access | Container log rotation (local). The deployed retention must be at least 1 year (DPDP Rules), held in India (CERT-In); C4 uses CloudWatch with 400 days in ap-south-1. Emails, tokens, share links and high-precision coordinates are redacted before writing. |
 | 16 | Access token (JWT, 15 min) | **browser memory only** | Session (low) | API authorisation | The user's tab | Gone on reload or expiry; never written to disk |
 | 17 | Cookies `gv_refresh` (HttpOnly, path `/api/auth`) and `__Host-gv_csrf` | Browser | Session (low) | Silent refresh; CSRF protection | Browser only (the refresh cookie is not readable by script) | 14 days, or until logout |
 | 18 | Synthetic check-ins | `checkins_synthetic` | **Synthetic (none)** | The re-identification experiment (P3-5) | Operators | Not personal information: generated data with no link to real people |
@@ -88,5 +88,5 @@ happens inside SQL, and the non-owner response models have no field that could c
   the host (C4: CloudWatch with retention) is the mitigation.
 - **Unconfirmed emails:** accounts are not email-verified, so someone could register an
   address they don't own. Low impact, because nothing is sent to that address.
-- **Deployed log retention:** the 180-day CERT-In requirement for the deployed instance
-  depends on C4 log shipping.
+- **Deployed log retention:** the one-year DPDP requirement and the in-India CERT-In
+  requirement for the deployed instance depend on C4 log shipping.

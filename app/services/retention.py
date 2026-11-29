@@ -7,28 +7,36 @@ or none of it.
 
 Legal anchors (see the retention doc for detail):
   - APP 11.2 (AU) / DPDP Act s.8(7) (IN): erase personal data once no longer needed.
-  - CERT-In Directions (28 April 2022): keep ICT system logs for 180 days. The audit log is
-    therefore kept, in full, for at least 180 days; the policy refuses anything shorter.
+  - CERT-In Directions (28 April 2022): keep ICT system logs for 180 days.
+  - DPDP Rules 2025, r.6(1)(e) and r.8(3) (in force ~May 2027): keep logs and the associated
+    personal data for ONE YEAR to detect, investigate and remediate unauthorised access.
+    The stricter of the two wins: the audit log, including IP addresses, is kept in full for at
+    least 365 days, and the policy refuses anything shorter. (The privacy impact assessment
+    found that P3-1's original 180-day minimisation would have breached the DPDP Rules.)
 """
 
 from dataclasses import asdict, dataclass
 
 from psycopg import Connection, Rollback
 
-CERT_IN_MIN_LOG_DAYS = 180
+CERT_IN_MIN_LOG_DAYS = 180  # CERT-In Directions 2022
+DPDP_MIN_LOG_DAYS = 365  # DPDP Rules 2025 r.6(1)(e), r.8(3)
+MIN_LOG_DAYS = max(CERT_IN_MIN_LOG_DAYS, DPDP_MIN_LOG_DAYS)
 
 
 @dataclass(frozen=True)
 class RetentionPolicy:
     refresh_token_grace_days: int = 1  # after expiry (revoked-but-unexpired rows are kept)
     ended_share_days: int = 30  # after a share expired or was revoked
-    audit_minimise_days: int = 180  # then IP address and user agent are removed
+    audit_minimise_days: int = 365  # then IP address and user agent are removed
     audit_delete_days: int = 400  # then the audit row itself is removed
     deleted_account_days: int = 400  # anonymised account rows of deleted users
 
     def __post_init__(self):
-        if self.audit_minimise_days < CERT_IN_MIN_LOG_DAYS or self.audit_delete_days < CERT_IN_MIN_LOG_DAYS:
-            raise ValueError(f"audit data must be kept at least {CERT_IN_MIN_LOG_DAYS} days (CERT-In)")
+        if min(self.audit_minimise_days, self.audit_delete_days) < MIN_LOG_DAYS:
+            raise ValueError(
+                f"audit data must be kept in full at least {MIN_LOG_DAYS} days (DPDP Rules, CERT-In)"
+            )
         if self.audit_delete_days < self.audit_minimise_days:
             raise ValueError("audit_delete_days must be >= audit_minimise_days")
         if min(self.refresh_token_grace_days, self.ended_share_days, self.deleted_account_days) < 0:
@@ -78,8 +86,8 @@ def purge(
             (p.ended_share_days,),
         ).rowcount
 
-        # Audit log, step 1: keep the event, drop who-was-where (IP, browser) once the
-        # CERT-In period has passed.
+        # Audit log, step 1: keep the event, drop who-was-where (IP, browser) once the legal
+        # log-retention period (DPDP Rules: one year) has passed.
         result.audit_minimised = conn.execute(
             """
             UPDATE audit_log SET ip = NULL, user_agent = NULL

@@ -9,7 +9,7 @@ import uuid
 
 import pytest
 
-from app.services.retention import CERT_IN_MIN_LOG_DAYS, RetentionPolicy, purge
+from app.services.retention import MIN_LOG_DAYS, RetentionPolicy, purge
 from tests.helpers import PASSWORD, add_favourite, make_user
 
 AGO = "now() - %s::float8 * interval '1 day'"  # back-date by N days (parameter; NULL stays NULL)
@@ -106,13 +106,13 @@ def test_ended_shares_go_after_30_days_active_ones_stay(client, conn):
     assert _exists(conn, "shares", ids["open_ended_user_share"])
 
 
-def test_audit_log_minimised_after_180_days_deleted_after_400(conn):
-    fresh, minimise, delete = (_audit(conn, days_ago=d) for d in (179, 181, 401))
+def test_audit_log_minimised_after_365_days_deleted_after_400(conn):
+    fresh, minimise, delete = (_audit(conn, days_ago=d) for d in (364, 366, 401))
     conn.commit()
 
     purge(conn)
 
-    assert _audit_row(conn, fresh) == ("203.0.113.7", "pytest-agent")  # CERT-In period: kept in full
+    assert _audit_row(conn, fresh) == ("203.0.113.7", "pytest-agent")  # DPDP/CERT-In period: in full
     assert _audit_row(conn, minimise) == (None, None)  # event kept, who-was-where removed
     assert _audit_row(conn, delete) is None
 
@@ -154,9 +154,10 @@ def test_each_run_is_itself_audited(conn):
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"audit_minimise_days": CERT_IN_MIN_LOG_DAYS - 1},
-        {"audit_delete_days": CERT_IN_MIN_LOG_DAYS - 1, "audit_minimise_days": CERT_IN_MIN_LOG_DAYS - 1},
-        {"audit_minimise_days": 300, "audit_delete_days": 200},
+        {"audit_minimise_days": MIN_LOG_DAYS - 1},
+        {"audit_delete_days": MIN_LOG_DAYS - 1, "audit_minimise_days": MIN_LOG_DAYS - 1},
+        {"audit_minimise_days": 380, "audit_delete_days": 370},
+        {"audit_minimise_days": 180},  # CERT-In alone is not enough: DPDP Rules need a year
         {"ended_share_days": -1},
     ],
 )

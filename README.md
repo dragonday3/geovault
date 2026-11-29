@@ -218,9 +218,11 @@ Gitleaks, private-key detection and file hygiene before every local commit:
 - **Data rights:** JSON export of all personal data. Account deletion erases content,
   anonymises the account row and retains de-identified audit evidence.
 - **Retention:** a daily purge (`app.manage purge`) deletes ended sessions and shares,
-  removes IP addresses from audit events after 180 days (the CERT-In minimum, enforced in code),
+  removes IP addresses from audit events after 365 days (DPDP Rules one year; CERT-In 180 days, enforced in code),
   and deletes events after 400 days. See **[docs/privacy/retention.md](docs/privacy/retention.md)**
   and the personal-information inventory **[docs/privacy/pi-inventory.md](docs/privacy/pi-inventory.md)**.
+- **Privacy impact assessment:** all 13 APPs plus the DPDP Act 2023 and Rules 2025, an
+  APP-vs-DPDP comparison, findings and an action plan. See **[docs/privacy/pia.md](docs/privacy/pia.md)**.
 - **Audit log:** registration, login success/failure, rate limiting, refresh, reuse detection,
   logout, profile changes, export, deletion, role changes and audit viewing are recorded
   without passwords, tokens or attempted email addresses.

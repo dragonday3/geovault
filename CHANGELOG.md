@@ -4,6 +4,27 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-2: privacy impact assessment (2026-11-29)
+- `docs/privacy/pia.md`: an OAIC-method PIA. It covers:
+  - applicability (the Privacy Act small-business exemption; the DPDP Act and phased Rules;
+    CERT-In);
+  - analysis of all 13 APPs;
+  - DPDP Act/Rules obligations with commencement dates;
+  - an APP-vs-DPDP comparison;
+  - the key risks;
+  - an action plan (A1–A8).
+  Rule text for DPDP Rules 1, 6, 7 and 8 was checked against a published reproduction.
+- **Compliance fix found by the PIA:** DPDP Rules r.6(1)(e) and r.8(3) require logs and the
+  associated personal data for **one year**. P3-1 nulled audit IP addresses at 180 days (the
+  CERT-In minimum). The retention floor is now 365 days (`MIN_LOG_DAYS`). Tests were updated,
+  and a mutation reverting to the CERT-In-only floor is caught.
+- Open actions:
+  - A1–A3 and A5 (privacy notice, consent record, 18+ declaration, contact and grievance
+    route) are next, in P3-2b.
+  - A6 (breach plan) is P3-3.
+  - A4 (r.8(3) deletion record, legal advice) and A8 (processor terms, backups, log
+    shipping) come before deployment or May 2027.
+
 ### Privacy P3-1: data inventory and retention (2026-11-29)
 - `docs/privacy/pi-inventory.md`: every personal-information element, with its location,
   sensitivity, purpose, who can see it and its retention, all derived from the schema and code.
