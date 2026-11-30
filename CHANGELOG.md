@@ -4,6 +4,14 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Data minimisation: breached-password list (2026-11-30)
+- Removed 18 email-shaped entries (strings such as `name@yahoo.com` that people had used as
+  passwords) from `app/security/common_passwords.txt`. The list ships in a public repository,
+  and those strings could be real people's addresses. They add nothing to password checking.
+  The list now has 30,474 entries.
+- Test `tests/unit/test_password_list.py` keeps future refreshes free of them. Note: the
+  entries remain in git history; history is not rewritten.
+
 ### Privacy P3-5: re-identification experiment (2026-11-30)
 - `notebooks/reidentification.ipynb` (executed, with outputs), `notebooks/reid_lib.py`, and 8
   tests in a pinned container (`notebooks/Dockerfile`). Setup:

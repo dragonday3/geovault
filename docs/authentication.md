@@ -31,7 +31,7 @@ sequenceDiagram
 | Threat | Control | Verified by |
 |---|---|---|
 | Password cracking after a DB leak | Argon2id (RFC 9106 profile), unique salt per hash; DB `CHECK` refuses non-Argon2id values | `test_argon2id_hash_and_verify`, `test_user_password_must_be_argon2id` |
-| Weak or breached passwords | 12–128 chars; 30,492 breached passwords (12+ chars) rejected; repetitive and email-containing passwords rejected (NIST SP 800-63B: no composition rules) | `test_password_policy`, `test_password_must_not_contain_email` |
+| Weak or breached passwords | 12–128 chars; 30,474 breached passwords (12+ chars) rejected (email-shaped entries removed from the list); repetitive and email-containing passwords rejected (NIST SP 800-63B: no composition rules) | `test_password_policy`, `test_password_must_not_contain_email` |
 | Online guessing / credential stuffing | Failed logins limited to 5 per account and 20 per IP per 15 min; registrations 10 per IP per hour; `429` + `Retry-After` | `test_login_rate_limited_per_account`, `test_register_is_rate_limited_per_client` |
 | User enumeration | Identical login failure for unknown email and wrong password; unknown email still runs an Argon2 verify (timing parity); registration returns the same `202` whether or not the email exists, and hashes the password either way | `test_login_failure_is_generic`, `test_unknown_email_still_runs_argon2`, `test_duplicate_registration_is_indistinguishable` |
 | Mass assignment | `extra="forbid"` on every request model: `{"role": "admin"}` at registration → 422 | `test_register_rejects_extra_fields_mass_assignment` |
