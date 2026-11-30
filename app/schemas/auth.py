@@ -73,6 +73,20 @@ class TokenOut(BaseModel):
     expires_in: int
 
 
+class MfaChallengeOut(BaseModel):
+    """Password accepted; a TOTP or recovery code is still needed (POST /api/auth/mfa)."""
+
+    mfa_required: Literal[True] = True
+    mfa_ticket: str
+    expires_in: int
+
+
+class MfaLoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mfa_ticket: str = Field(min_length=1, max_length=2000)
+    code: str = Field(min_length=6, max_length=20)  # 6-digit TOTP or a recovery code
+
+
 class UserOut(BaseModel):
     id: uuid.UUID
     email: str
@@ -80,3 +94,4 @@ class UserOut(BaseModel):
     role: Literal["user", "admin"]
     created_at: datetime
     consent_current: bool  # false: the user must accept the current privacy notice
+    mfa_enabled: bool = False

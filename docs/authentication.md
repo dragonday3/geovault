@@ -42,13 +42,43 @@ sequenceDiagram
 | Secrets in error responses | Custom 422 handler drops the submitted `input` (FastAPI echoes it by default, which would include a rejected password) | `test_password_policy` asserts the password is not in the response |
 | Secrets in the audit trail | Audit rows hold only action, actor/target ids, IP, user agent. Attempted email addresses are not stored, because a password is often typed into the email field | `test_auth_events_are_audited_without_secrets` |
 
+## Multi-factor authentication (TOTP)
+
+Optional for everyone and **required for administrators** (Essential Eight E1; risk R-16).
+
+```
+password ok, MFA on --> 200 {mfa_required, mfa_ticket}   (no session, no cookies; ticket 5 min)
+POST /api/auth/mfa {ticket, code} --> session (refresh token flagged mfa=true, access token amr=["pwd","otp"])
+```
+
+| Threat | Control | Verified by |
+|---|---|---|
+| Stolen password | Accounts with MFA get no session from the password alone, only a 5-minute ticket that is **not** an access token | `test_password_alone_gives_no_session_once_mfa_is_on` |
+| Password-only session surviving MFA being turned on | Refreshing a password-only session of an account that now has MFA revokes the whole token family (closes the race between a refresh and enabling) | `test_password_only_session_dies_once_mfa_is_on` |
+| Admin access with a password-only session | `require_admin` needs the account's MFA **and** an `otp` session claim. Sessions opened before MFA, and refreshed copies of them, are refused. | `test_admin_without_mfa_is_refused`, `test_admin_with_mfa_enabled_but_password_only_session_is_refused`, `test_refresh_never_upgrades_a_password_only_session` |
+| Intercepted code replayed | A code is accepted only for a time step **after** the last accepted one (`users.mfa_last_step`) | `test_a_used_code_cannot_be_replayed`, `test_verify_rejects_replay_of_used_or_older_steps` |
+| Guessing 6-digit codes | **Every** code check (sign-in, enable, disable) shares one per-account and per-IP budget (`mfa:<user id>`), like passwords; failures are audited | `test_mfa_attempts_are_rate_limited`, `test_disable_code_guessing_is_rate_limited`, `test_enable_code_guessing_is_rate_limited`, `test_wrong_code_rejected_and_audited` |
+| Secret theft from a DB leak | TOTP secrets are encrypted with AES-256-GCM under `GEOVAULT_MFA_KEY` (separate from the JWT secret, so incident-time JWT rotation does not destroy MFA). The user id is associated data, so a secret copied to another row will not decrypt. | `test_secret_encryption_roundtrip_and_binding_to_user`, `test_enrolment_needs_password_and_a_valid_code` |
+| Attacker binds their own authenticator with a stolen token | Setup needs the password; enabling needs a valid code; enabling revokes every existing session | `test_enrolment_needs_password_and_a_valid_code`, `test_enabling_revokes_existing_sessions` |
+| Lost phone | 8 single-use recovery codes (about 59 bits each, stored as HMAC-SHA256 keyed with the MFA key, so a database leak alone is not enough to attack them); operator `app.manage reset-mfa <email>` after out-of-band identity checks, audited | `test_recovery_code_works_exactly_once`, `test_operator_reset_mfa` |
+| Turning MFA off with a stolen session | Needs the password **and** a current or recovery code | `test_disable_needs_password_and_code` |
+
+TOTP follows RFC 6238 (SHA-1, 6 digits, 30 s, ±1 step), checked against the RFC test vectors
+(`tests/unit/test_totp.py`). **Limit:** TOTP is not phishing-resistant: a real-time phishing
+proxy can relay a code. WebAuthn/passkeys would close that (future work).
+
+**Accepted residual:** the 5-minute MFA ticket is not single-use. One correct password can be
+followed by several sign-ins inside that window, but each one still needs a fresh valid code.
+If `GEOVAULT_MFA_KEY` is lost or rotated, MFA users **cannot sign in** (fail closed): the
+operator must run `reset-mfa` for each. Back the key up.
+
 ## Authorization
 
 | Rule | Implementation | Verified by |
 |---|---|---|
 | Identity only from credentials | `get_current_user` (token + live DB row); self-service routes have no user id in path or body | `test_account_endpoints_require_authentication` |
 | Property-level authz (API3) | `UserUpdateIn` accepts only `display_name` (`extra="forbid"`) | `test_update_rejects_protected_or_invalid_fields` |
-| Function-level authz (API5) | `require_admin` on the admin **router**, so new routes inherit it; role read from DB | `test_admin_routes_reject_ordinary_users`, `test_every_admin_route_is_protected` |
+| Function-level authz (API5) | `require_admin` on the admin **router**, so new routes inherit it; role read from DB; MFA-verified session required | `test_admin_routes_reject_ordinary_users`, `test_every_admin_route_is_protected` |
 | No admin lock-out | admins cannot change their own role; the last admin cannot delete their account | `test_admin_cannot_change_own_role`, `test_last_admin_cannot_delete_account` |
 | First admin | operator CLI `app.manage promote-admin` (needs server access), audited with a null actor | `test_bootstrap_promotion_is_audited` |
 | Accountability | role changes, exports, deletions and audit-log viewing are audited | `test_role_change_takes_effect_immediately_and_is_audited`, `test_audit_view_filters_and_is_itself_audited` |

@@ -104,8 +104,18 @@ export async function restoreSession() {
   }
 }
 
+// Sign-in is one step, or two when the account has MFA: the password then returns only a
+// short-lived ticket, and the session is opened by signInMfa with a TOTP or recovery code.
 export async function signIn(email, password) {
   const data = await api("/api/auth/login", { method: "POST", body: { email, password }, auth: false });
+  if (data.mfa_required) return { mfaTicket: data.mfa_ticket };
+  setTokens(data);
+  await loadUser();
+  return {};
+}
+
+export async function signInMfa(ticket, code) {
+  const data = await api("/api/auth/mfa", { method: "POST", body: { mfa_ticket: ticket, code }, auth: false });
   setTokens(data);
   await loadUser();
 }

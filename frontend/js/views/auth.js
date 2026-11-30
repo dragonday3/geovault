@@ -1,5 +1,5 @@
 // Sign in / register.
-import { register, signIn } from "../api.js";
+import { register, signIn, signInMfa } from "../api.js";
 import { clear, formError, h, icon } from "../dom.js";
 import { NOTICE_VERSION } from "./privacy.js";
 
@@ -38,7 +38,8 @@ export async function render(ctx, params) {
     submit.disabled = true;
     try {
       if (isRegister) await register(email.value.trim(), password.value, name.value.trim(), NOTICE_VERSION);
-      await signIn(email.value.trim(), password.value);
+      const result = await signIn(email.value.trim(), password.value);
+      if (result.mfaTicket) { showCodeStep(result.mfaTicket); return; }
       ctx.navigate(target);
     } catch (err) {
       // Login failures are deliberately generic: the server never says whether the email exists.
@@ -47,6 +48,39 @@ export async function render(ctx, params) {
       password.select();
     }
   });
+
+  // Second step for accounts with MFA: a 6-digit code from the authenticator, or a recovery code.
+  function showCodeStep(ticket) {
+    const codeError = h("div");
+    const code = h("input", {
+      class: "input mono", name: "code", required: true, maxlength: "20", autocomplete: "one-time-code",
+      inputmode: "numeric", "aria-describedby": "code-hint",
+    });
+    const verify = h("button", { class: "btn btn-brass btn-block", type: "submit" }, icon("lock", "i i-sm"), "Verify and open");
+    const step = h("form", {}, codeError,
+      h("label", { class: "field" }, h("span", { text: "Authentication code" }), code,
+        h("small", { id: "code-hint", class: "hint", text: "The 6-digit code from your authenticator app, or one of your recovery codes." })),
+      verify);
+    step.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clear(codeError);
+      verify.disabled = true;
+      try {
+        await signInMfa(ticket, code.value.trim());
+        ctx.navigate(target);
+      } catch (err) {
+        clear(codeError, formError(err.message));
+        verify.disabled = false;
+        code.select();
+      }
+    });
+    clear(ctx.body,
+      h("div", { class: "auth-intro" },
+        h("h1", { class: "view-title", text: "Two-step sign-in" }),
+        h("p", { text: "Your password was right. Enter the code from your authenticator to finish signing in." })),
+      step);
+    code.focus();
+  }
 
   clear(ctx.body,
     h("div", { class: "auth-intro" },

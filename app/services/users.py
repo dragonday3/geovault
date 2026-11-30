@@ -27,7 +27,8 @@ class LastAdminError(Exception):
 
 
 _ME_COLUMNS = (
-    "id, email, display_name, role, created_at, notice_version IS NOT DISTINCT FROM %s AS consent_current"
+    "id, email, display_name, role, created_at, notice_version IS NOT DISTINCT FROM %s AS consent_current, "
+    "mfa_enabled_at IS NOT NULL AS mfa_enabled"
 )
 
 
@@ -70,6 +71,7 @@ def delete_account(conn: Connection, user_id: uuid.UUID, store) -> None:
     conn.execute("DELETE FROM favourites WHERE owner_id = %s", (user_id,))  # cascades shares, photos
     conn.execute("DELETE FROM shares WHERE shared_with_user_id = %s", (user_id,))
     conn.execute("DELETE FROM refresh_tokens WHERE user_id = %s", (user_id,))
+    conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = %s", (user_id,))
     conn.execute(
         """
         UPDATE users
@@ -78,6 +80,9 @@ def delete_account(conn: Connection, user_id: uuid.UUID, store) -> None:
                password_hash = %s,
                role = 'user',
                last_login_at = NULL,
+               mfa_secret = NULL,
+               mfa_enabled_at = NULL,
+               mfa_last_step = NULL,
                deleted_at = now()
          WHERE id = %s
         """,
@@ -95,7 +100,7 @@ def export_data(conn: Connection, user_id: uuid.UUID) -> dict:
     """
     profile = conn.execute(
         "SELECT id, email, display_name, role, created_at, last_login_at, notice_version, consented_at, "
-        "adult_confirmed_at FROM users WHERE id = %s",
+        "adult_confirmed_at, mfa_enabled_at FROM users WHERE id = %s",
         (user_id,),
     ).fetchone()
     favourites = conn.execute(

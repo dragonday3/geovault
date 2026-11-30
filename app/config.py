@@ -27,10 +27,24 @@ class Settings(BaseSettings):
 
     # HS256 signing key. 32+ chars of high-entropy random data (e.g. secrets.token_urlsafe(48)).
     jwt_secret: SecretStr
+    # AES-256-GCM key for TOTP secrets at rest: 64 hex chars (openssl rand -hex 32). Separate from
+    # the JWT secret on purpose: rotating the JWT secret (incident response) must not destroy MFA.
+    mfa_key: SecretStr
     access_token_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_days: int = Field(default=14, ge=1, le=30)
     # Where privacy requests and complaints go (APP 1.4(e); DPDP s.8(9)). Empty = not configured.
     privacy_contact: str = Field(default="", max_length=200)
+
+    @field_validator("mfa_key")
+    @classmethod
+    def _mfa_key_32_bytes(cls, v: SecretStr) -> SecretStr:
+        try:
+            ok = len(bytes.fromhex(v.get_secret_value())) == 32
+        except ValueError:
+            ok = False
+        if not ok:
+            raise ValueError("GEOVAULT_MFA_KEY must be 64 hex characters (32 random bytes)")
+        return v
 
     @field_validator("jwt_secret")
     @classmethod

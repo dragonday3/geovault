@@ -4,6 +4,57 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Security: multi-factor authentication, required for administrators (2026-11-30)
+- **TOTP (RFC 6238)** on the standard library, checked against the RFC test vectors.
+  - Secrets are encrypted with AES-256-GCM under a new required `GEOVAULT_MFA_KEY` (64 hex),
+    with the user id as associated data. The key is separate from the JWT secret, so rotating
+    that during an incident keeps MFA working.
+  - Replay protection through `users.mfa_last_step`.
+  - 8 single-use recovery codes, stored as SHA-256.
+  - Migration 0013; new dependency `cryptography` (pinned).
+- **Two-step sign-in:** with MFA on, the password returns only a 5-minute `mfa_ticket` (no
+  session). `POST /api/auth/mfa` exchanges it, plus a code, for a session.
+  - Attempts are rate-limited and audited (`auth.mfa_challenge`, `auth.mfa_failure`,
+    `auth.mfa_recovery_used`).
+  - Access tokens carry `amr`, and refresh tokens carry an `mfa` flag that rotation preserves
+    and never upgrades.
+- **Admins need an MFA-verified session**: `require_admin` checks the account's MFA and the
+  session's `otp` claim.
+- **Self-service:**
+  - `GET /api/users/me/mfa`;
+  - `POST /api/users/me/mfa/setup` (needs the password);
+  - `POST /api/users/me/mfa/enable` (needs a valid code; revokes all sessions; returns the
+    recovery codes once);
+  - `DELETE /api/users/me/mfa` (needs the password and a code).
+- **Operator recovery:** `app.manage reset-mfa <email>`, audited. Account deletion erases MFA
+  material. The admin user list shows MFA status.
+- **UI:** a two-step sign-in screen; Account → Two-step sign-in (setup key, otpauth link,
+  recovery codes); the Register explains the requirement.
+- Tests: 40 new. Seven key controls were mutation-checked: admin check, session `otp` claim,
+  replay, session revocation on enable, single-use recovery codes, refresh never upgrading a
+  session, and the password-only challenge. One mutation (refresh upgrade) first survived; a
+  repeated-refresh test now catches it.
+- Risk R-16 closed; Essential Eight E1 done. Limit: TOTP is not phishing-resistant; WebAuthn is
+  the next step.
+- **Fresh-eyes review fixes, before shipping:**
+  - **(high)** Disabling MFA checked the code without an attempt limit. Someone with a stolen
+    session and the password could guess codes indefinitely and switch MFA off. Every code
+    check (sign-in, enable, disable) now shares one per-account limiter.
+  - Enabling had the same gap against a pending secret. Fixed the same way.
+  - A refresh racing an enable could leave a password-only token alive. Refreshing a
+    password-only session of an MFA account now revokes its family.
+  - Non-ASCII digits caused a 500; they are now a failed code.
+  - A deleted account, or an undecryptable secret (wrong key), now fails closed with 401
+    instead of 500.
+  - Recovery codes are hashed with HMAC keyed by the MFA key, and their entropy is documented
+    correctly (about 59 bits).
+  - The setup race no longer returns a secret that was never stored.
+  - A correct password clears its failure count, and `last_login_at` is set only when a
+    session is issued.
+  - Dead code removed.
+  - Accepted residual: the 5-minute ticket is not single-use (each use still needs a fresh code).
+  - 9 mutations, all caught; 393 tests.
+
 ### Data minimisation: breached-password list (2026-11-30)
 - Removed 18 email-shaped entries (strings such as `name@yahoo.com` that people had used as
   passwords) from `app/security/common_passwords.txt`. The list ships in a public repository,

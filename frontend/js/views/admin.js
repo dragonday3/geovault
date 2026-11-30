@@ -12,6 +12,13 @@ function breakable(action) {
 }
 
 export async function render(ctx, params) {
+  if (!session.user?.mfa_enabled) {  // the API refuses too; this explains why and what to do
+    clear(ctx.body,
+      h("div", { class: "view-head" }, h("div", {}, h("h1", { class: "view-title", text: "Register" }))),
+      h("p", { class: "form-error", role: "alert", text: "Administrators must use two-step sign-in." }),
+      h("p", {}, "Turn it on in ", h("a", { href: "#/account", text: "Account" }), ", then sign in again with your code."));
+    return;
+  }
   const section = params.match[1] === "register" ? "register" : "users";
   const body = h("div");
   const tabs = segmented("Register section", [["users", "Users"], ["register", "Access register"]], () => section,

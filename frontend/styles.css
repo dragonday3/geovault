@@ -305,6 +305,11 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 .notice-list { margin: 6px 0 0; padding-left: 18px; }
 .notice-list li + li { margin-top: 6px; }
 .notice-list + p { margin-top: 10px; }
+
+/* MFA enrolment */
+.secret-key { margin: 8px 0; padding: 10px 12px; border: 1px dashed var(--brass-500); border-radius: var(--r); color: var(--on-vault); font-size: 14px; letter-spacing: 0.04em; }
+.secret-key .btn { margin-left: 4px; }
+.recovery-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 10px 0; padding: 12px; list-style: none; border: 1px solid var(--vault-rule); border-radius: var(--r); color: var(--on-vault); font-size: 14px; }
 .notice-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
 .notice-table th, .notice-table td { text-align: left; vertical-align: top; padding: 8px 6px; border-top: 1px solid var(--vault-rule); color: var(--on-vault-2); }
 .notice-table thead th { color: var(--on-vault-3); font-weight: 600; border-top: 0; }

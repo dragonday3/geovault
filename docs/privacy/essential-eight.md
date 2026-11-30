@@ -21,11 +21,13 @@ consulted on a successor "Essentials" series in mid-2026, but has not published 
 | 4 | User application hardening | Workstation browsers; the app's own browser hardening | App: strict CSP, no third-party scripts, no plugins, sandboxed photo delivery. Workstation browser settings: **unverified**. | App-side strong; **workstation unverified** |
 | 5 | Restrict administrative privileges | App admins, database, CI, cloud | App admin role from the DB (not the token); first admin only via server CLI; role changes audited; last-admin protection. Least-privilege DB roles. CI token `contents: read`. AWS via OIDC with an approval-gated apply role and a permissions boundary. Containers drop capabilities. | **Strong**, beyond ML2 practices for the app and cloud |
 | 6 | Patch operating systems | Container base OS; workstation; (EC2) | Base image security updates applied at build; Trivy scans OS packages daily. Workstation OS: **unverified**. EC2: not deployed; patching plan in C4. | Container OS ML1–ML2; **others unverified** |
-| 7 | Multi-factor authentication | App users and admins; GitHub; AWS | **No MFA in the app, including for administrators.** GitHub and AWS account MFA: **unverified** (operator to attest). | **ML0: the main gap** |
+| 7 | Multi-factor authentication | App users and admins; GitHub; AWS | **TOTP MFA required for administrators** (an MFA-verified session is enforced by `require_admin`) and optional for all users. Not phishing-resistant (TOTP). GitHub and AWS account MFA: **unverified** (operator to attest). | App: admin MFA in place; phishing-resistant MFA (WebAuthn) would be the next step. **Overall still limited by the unattested GitHub/AWS MFA.** |
 | 8 | Regular backups | Database, photos | **No backups configured** (local demo). Retention-aligned backup plan in C4. | **ML0: gap** |
 
 **Overall maturity: Level 0.** Under the model, an organisation reaches a level only when all
-eight strategies meet it. MFA and backups are not in place, and the workstation is unverified.
+eight strategies meet it. Backups are not in place, operator MFA on GitHub and AWS is
+unattested, and the workstation is unverified. App-level admin MFA was added after this
+assessment (E1 done).
 This is the honest baseline. It reflects a portfolio project without an operations team, not
 weak application security. The strategies that matter most for a web app's own code (2, 5)
 are strong.
@@ -49,7 +51,7 @@ needs a dump and restore).
 
 | # | Action | Strategy | Priority |
 |---|---|---|---|
-| E1 | **TOTP MFA for administrators** first, then optional for all users (location data is sensitive) | 7 | High |
+| E1 | **TOTP MFA for administrators** first, then optional for all users (location data is sensitive). **Done** (2026-11-30). | 7 | Done |
 | E2 | Operator attests **phishing-resistant MFA** on GitHub and AWS (root + Identity Center) | 7, 5 | High (before C4) |
 | E3 | **Encrypted, tested backups** of PostgreSQL and photos: retention no longer than the retention policy, and a quarterly restore test. AWS Backup or a `pg_dump` to S3 in C4. | 8 | High (before C4) |
 | E4 | EC2 OS patching: SSM Patch Manager (or `dnf-automatic`) on Amazon Linux 2023, in the 48-hour / 2-week windows | 6 | Medium (C4) |

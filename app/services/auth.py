@@ -63,20 +63,24 @@ def authenticate(conn: Connection, email: str, password: str) -> LoginResult:
         conn.execute(
             "UPDATE users SET password_hash = %s WHERE id = %s", (hash_password(password), row["id"])
         )
-    conn.execute("UPDATE users SET last_login_at = now() WHERE id = %s", (row["id"],))
     return LoginResult(row["id"], row["id"])
 
 
+def record_login(conn: Connection, user_id: uuid.UUID) -> None:
+    """Called when a session is issued: after the password, or after the second factor."""
+    conn.execute("UPDATE users SET last_login_at = now() WHERE id = %s", (user_id,))
+
+
 def issue_refresh_token(
-    conn: Connection, user_id: uuid.UUID, days: int, family_id: uuid.UUID | None = None
+    conn: Connection, user_id: uuid.UUID, days: int, family_id: uuid.UUID | None = None, mfa: bool = False
 ) -> tuple[str, uuid.UUID]:
     raw, digest = new_refresh_token()
     row = conn.execute(
         """
-        INSERT INTO refresh_tokens (user_id, family_id, token_hash, expires_at)
-        VALUES (%s, %s, %s, %s) RETURNING id
+        INSERT INTO refresh_tokens (user_id, family_id, token_hash, expires_at, mfa)
+        VALUES (%s, %s, %s, %s, %s) RETURNING id
         """,
-        (user_id, family_id or uuid.uuid4(), digest, datetime.now(UTC) + timedelta(days=days)),
+        (user_id, family_id or uuid.uuid4(), digest, datetime.now(UTC) + timedelta(days=days), mfa),
     ).fetchone()
     return raw, row["id"]
 
@@ -88,8 +92,10 @@ def _revoke_family(conn: Connection, family_id: uuid.UUID) -> None:
     )
 
 
-def rotate_refresh_token(conn: Connection, raw: str, days: int) -> tuple[uuid.UUID, str]:
-    """Exchange a valid refresh token for a new one. Returns (user_id, new raw token).
+def rotate_refresh_token(conn: Connection, raw: str, days: int) -> tuple[uuid.UUID, str, bool]:
+    """Exchange a valid refresh token for a new one. Returns (user_id, new raw token, mfa).
+
+    The new token inherits whether the session passed MFA; it can never gain it.
 
     FOR UPDATE serialises concurrent refreshes of the same token: the loser sees it as
     already revoked and is treated as reuse. Trade-off: two tabs refreshing at the exact
@@ -97,7 +103,8 @@ def rotate_refresh_token(conn: Connection, raw: str, days: int) -> tuple[uuid.UU
     """
     row = conn.execute(
         """
-        SELECT t.id, t.user_id, t.family_id, t.expires_at, t.revoked_at, u.deleted_at
+        SELECT t.id, t.user_id, t.family_id, t.expires_at, t.revoked_at, t.mfa, u.deleted_at,
+               u.mfa_enabled_at
         FROM refresh_tokens t JOIN users u ON u.id = t.user_id
         WHERE t.token_hash = %s
         FOR UPDATE OF t
@@ -109,16 +116,21 @@ def rotate_refresh_token(conn: Connection, raw: str, days: int) -> tuple[uuid.UU
     if row["revoked_at"] is not None:
         _revoke_family(conn, row["family_id"])
         raise RefreshTokenReuse(row["user_id"])
+    # A password-only session cannot outlive MFA being turned on (closes the race where a
+    # refresh rotates while MFA is being enabled, which would leave a non-MFA token behind).
+    if not row["mfa"] and row["mfa_enabled_at"] is not None:
+        _revoke_family(conn, row["family_id"])
+        raise InvalidRefreshToken("session predates MFA")
     if row["expires_at"] <= datetime.now(UTC) or row["deleted_at"] is not None:
         _revoke_family(conn, row["family_id"])
         raise InvalidRefreshToken("expired or account deleted")
 
-    new_raw, new_id = issue_refresh_token(conn, row["user_id"], days, row["family_id"])
+    new_raw, new_id = issue_refresh_token(conn, row["user_id"], days, row["family_id"], mfa=row["mfa"])
     conn.execute(
         "UPDATE refresh_tokens SET revoked_at = now(), replaced_by = %s WHERE id = %s",
         (new_id, row["id"]),
     )
-    return row["user_id"], new_raw
+    return row["user_id"], new_raw, row["mfa"]
 
 
 def revoke_session(conn: Connection, raw: str) -> uuid.UUID | None:

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from app.config import Settings
 from app.database import Conn
 from app.security.rate_limit import LoginLimiter, RateLimiter
-from app.security.tokens import InvalidToken, decode_access_token
+from app.security.tokens import InvalidToken, decode_access_claims
 from app.services.photos import LocalPhotoStore, PhotoLimits
 
 _bearer = HTTPBearer(auto_error=False)
@@ -29,6 +29,8 @@ class CurrentUser(BaseModel):
     email: str
     display_name: str
     role: Literal["user", "admin"]
+    mfa_enabled: bool = False  # the account has TOTP turned on
+    mfa_session: bool = False  # THIS session passed the TOTP step (amr contains "otp")
 
 
 def get_app_settings(request: Request) -> Settings:
@@ -54,26 +56,38 @@ def get_current_user(
     if creds is None:
         raise _UNAUTHORIZED
     try:
-        user_id = decode_access_token(creds.credentials, settings.jwt_secret.get_secret_value())
+        user_id, mfa_session = decode_access_claims(creds.credentials, settings.jwt_secret.get_secret_value())
     except InvalidToken:
         raise _UNAUTHORIZED from None
     row = conn.execute(
-        "SELECT id, email, display_name, role FROM users WHERE id = %s AND deleted_at IS NULL",
+        "SELECT id, email, display_name, role, mfa_enabled_at IS NOT NULL AS mfa_enabled "
+        "FROM users WHERE id = %s AND deleted_at IS NULL",
         (user_id,),
     ).fetchone()
     if row is None:  # deleted after the token was issued
         raise _UNAUTHORIZED
-    return CurrentUser(**row)
+    return CurrentUser(**row, mfa_session=mfa_session)
 
 
 AuthUser = Annotated[CurrentUser, Depends(get_current_user)]
 
 
+ADMIN_MFA_REQUIRED = (
+    "Administrators must use multi-factor authentication: turn it on in Account, then sign in again."
+)
+
+
 def require_admin(user: AuthUser) -> CurrentUser:
     """Function-level authorization (OWASP API5). The role comes from the users row loaded
-    in get_current_user, so it reflects promotions/demotions immediately."""
+    in get_current_user, so it reflects promotions/demotions immediately.
+
+    Administrators also need MFA (Essential Eight E1): the account must have TOTP enabled AND
+    this session must have passed it. A password-only session of an admin, including one
+    opened before MFA was switched on, gets 403."""
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Administrator role required")
+    if not (user.mfa_enabled and user.mfa_session):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, ADMIN_MFA_REQUIRED)
     return user
 
 

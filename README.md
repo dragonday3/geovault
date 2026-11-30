@@ -125,7 +125,7 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 ## Testing
 
 ```powershell
-docker compose -f compose.test.yml run --rm --build test   # 352 tests, ~45 s after the image is built
+docker compose -f compose.test.yml run --rm --build test   # 393 tests, ~45 s after the image is built
 docker compose -f compose.test.yml down -v                 # remove the throwaway test database
 ```
 
@@ -221,6 +221,10 @@ Gitleaks, private-key detection and file hygiene before every local commit:
   removes IP addresses from audit events after 365 days (DPDP Rules one year; CERT-In 180 days, enforced in code),
   and deletes events after 400 days. See **[docs/privacy/retention.md](docs/privacy/retention.md)**
   and the personal-information inventory **[docs/privacy/pi-inventory.md](docs/privacy/pi-inventory.md)**.
+- **Multi-factor authentication:** TOTP (RFC 6238) required for administrators and optional for
+  everyone. Secrets are AES-GCM encrypted, codes can't be replayed, attempts are rate-limited,
+  recovery codes are single-use, and admin APIs need an MFA-verified session. See
+  [docs/authentication.md](docs/authentication.md).
 - **Notice and consent:** an in-app privacy notice (`#/privacy`); registration requires explicit
   consent to the current notice version plus an 18+ declaration, both recorded and audited.
   Existing accounts re-consent when the notice changes.

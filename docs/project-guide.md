@@ -165,6 +165,9 @@ now-private links say *"This key no longer opens anything"*.
 ### 3.8 Account
 
 - Change your display name, the only identity sharers see.
+- **Two-step sign-in:** turn on a code from an authenticator app. Enter the setup key, confirm a
+  code, and save the 8 recovery codes (shown once). From then on, signing in asks for the code
+  after your password. **Administrators must have it on to use the Register.**
 - **Export my data** downloads a JSON file of everything GeoVault holds about you.
 - **Delete my account** asks for your password. It erases your boxes, notes, photos and keys,
   anonymises your account, and keeps de-identified security records.
@@ -206,7 +209,7 @@ flowchart LR
 | Frontend | Plain JavaScript modules (no framework), Leaflet for the map, a hash router (`#/vault/…`). Fonts and Leaflet are served from our own server. | `frontend/` |
 | Data | One-time snapshots of open data, checksummed, imported offline. | `data/` |
 | GeoServer | Optional OGC map server for GIS tools. | `geoserver/`, `docker-compose.yml` |
-| Tests and CI | 352 tests against a real database, plus five CI jobs on every push. | `tests/`, `.github/workflows/ci.yml` |
+| Tests and CI | 393 tests against a real database, plus five CI jobs on every push. | `tests/`, `.github/workflows/ci.yml` |
 
 **Life of a request,** for example opening Box 005:
 1. The browser sends `GET /api/favourites/<id>` with `Authorization: Bearer <access token>`.
@@ -255,7 +258,7 @@ so asking repeatedly can't be averaged back to the truth.
 | M13 | Threat model and test plan | STRIDE analysis and a localhost pentest plan, all traced to tests |
 | **M11** | **Lab mode** | **Not built.** A deliberately vulnerable localhost-only variant for the pentest exercise; to be implemented by the developer (plan in the local `CLAUDE.md`) |
 
-Numbers worth quoting: **29,402** real places across three cities; **352** automated tests; **5**
+Numbers worth quoting: **29,402** real places across three cities; **393** automated tests; **5**
 CI security jobs on every push; **16/16** GeoServer verification checks. **Every key control
 was mutation-checked:** the protection was deliberately removed to confirm a test fails.
 
@@ -395,7 +398,7 @@ checks it fails."
 **"How do you know your security controls work?"**
 "Each control has a test, and I mutation-checked the important ones: I deliberately removed the
 ownership check, the admin guard, the cloaking and the EXIF stripping, and confirmed the right
-tests failed before restoring them. CI runs 352 tests plus secret, dependency and container
+tests failed before restoring them. CI runs 393 tests plus secret, dependency and container
 scans on every push."
 
 **"Why strip photo metadata by rebuilding the image?"**

@@ -19,11 +19,18 @@ from fastapi.responses import JSONResponse
 
 from app.database import Conn
 from app.deps import AppSettings, get_login_limiter, get_register_limiter
-from app.schemas.auth import AcceptedOut, LoginIn, RegisterIn, TokenOut
+from app.schemas.auth import AcceptedOut, LoginIn, MfaChallengeOut, MfaLoginIn, RegisterIn, TokenOut
 from app.security.audit import audit, client_ip
 from app.security.rate_limit import LoginLimiter, RateLimiter
-from app.security.tokens import create_access_token
+from app.security.tokens import (
+    MFA_TICKET_MINUTES,
+    InvalidToken,
+    create_access_token,
+    create_mfa_ticket,
+    decode_mfa_ticket,
+)
 from app.services import auth as svc
+from app.services import mfa
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -75,9 +82,9 @@ def _csrf_ok(request: Request) -> bool:
     return bool(cookie and header) and hmac.compare_digest(cookie, header)
 
 
-def _token_response(user_id, refresh_raw: str, settings) -> JSONResponse:
+def _token_response(user_id, refresh_raw: str, settings, mfa_passed: bool = False) -> JSONResponse:
     token = create_access_token(
-        user_id, settings.jwt_secret.get_secret_value(), settings.access_token_minutes
+        user_id, settings.jwt_secret.get_secret_value(), settings.access_token_minutes, mfa=mfa_passed
     )
     body = TokenOut(access_token=token, expires_in=settings.access_token_minutes * 60)
     resp = JSONResponse(body.model_dump(), headers={"Cache-Control": "no-store"})
@@ -121,7 +128,7 @@ def register(
 
 @router.post(
     "/login",
-    response_model=TokenOut,
+    response_model=TokenOut | MfaChallengeOut,
     responses={401: {"description": "Invalid credentials"}, 429: {"description": "Rate limited"}},
 )
 def login(
@@ -142,10 +149,61 @@ def login(
         audit(conn, request, "auth.login_failure", target_type="user", target_id=result.known_account_id)
         return _error(401, _GENERIC_LOGIN_FAILURE)
 
-    limiter.succeeded(body.email)
+    limiter.succeeded(body.email)  # the password was right: clear its failure count either way
+    if mfa.is_enabled(conn, result.user_id):
+        # Password correct, second factor still needed: no session yet, only a 5-minute ticket.
+        audit(conn, request, "auth.mfa_challenge", actor_id=result.user_id)
+        ticket = create_mfa_ticket(result.user_id, settings.jwt_secret.get_secret_value())
+        body_out = MfaChallengeOut(mfa_ticket=ticket, expires_in=MFA_TICKET_MINUTES * 60)
+        return JSONResponse(body_out.model_dump(), headers={"Cache-Control": "no-store"})
+
+    svc.record_login(conn, result.user_id)
     refresh_raw, _ = svc.issue_refresh_token(conn, result.user_id, settings.refresh_token_days)
     audit(conn, request, "auth.login_success", actor_id=result.user_id)
     return _token_response(result.user_id, refresh_raw, settings)
+
+
+@router.post(
+    "/mfa",
+    response_model=TokenOut,
+    responses={
+        401: {"description": "Invalid or expired ticket, or wrong code"},
+        429: {"description": "Rate limited"},
+    },
+)
+def login_mfa(
+    body: MfaLoginIn,
+    request: Request,
+    conn: Conn,
+    settings: AppSettings,
+    limiter: Annotated[LoginLimiter, Depends(get_login_limiter)],
+):
+    """Second sign-in step: exchange the MFA ticket plus a TOTP or recovery code for a session."""
+    try:
+        user_id = decode_mfa_ticket(body.mfa_ticket, settings.jwt_secret.get_secret_value())
+    except InvalidToken:
+        return _error(401, "Sign-in expired. Start again.")
+    ip, key = client_ip(request), f"mfa:{user_id}"
+    if wait := limiter.retry_after(key, ip):
+        audit(conn, request, "auth.login_rate_limited", target_type="user", target_id=user_id)
+        return _error(429, "Too many attempts. Try again later.", headers={"Retry-After": str(wait)})
+
+    try:
+        method = mfa.verify_login(conn, user_id, body.code, settings.mfa_key.get_secret_value())
+    except mfa.MfaError:  # account deleted mid-sign-in, or the MFA key cannot decrypt the secret
+        method = None
+    if method is None:
+        limiter.failed(key, ip)
+        audit(conn, request, "auth.mfa_failure", target_type="user", target_id=user_id)
+        return _error(401, "That code is not valid.")
+
+    limiter.succeeded(key)
+    svc.record_login(conn, user_id)
+    refresh_raw, _ = svc.issue_refresh_token(conn, user_id, settings.refresh_token_days, mfa=True)
+    if method == "recovery":
+        audit(conn, request, "auth.mfa_recovery_used", actor_id=user_id)
+    audit(conn, request, "auth.login_success", actor_id=user_id, target_type="mfa", target_id=method)
+    return _token_response(user_id, refresh_raw, settings, mfa_passed=True)
 
 
 @router.post(
@@ -160,14 +218,14 @@ def refresh(request: Request, conn: Conn, settings: AppSettings):
     if not raw:
         return _error(401, "Not authenticated.")
     try:
-        user_id, new_raw = svc.rotate_refresh_token(conn, raw, settings.refresh_token_days)
+        user_id, new_raw, mfa_passed = svc.rotate_refresh_token(conn, raw, settings.refresh_token_days)
     except svc.RefreshTokenReuse as reuse:
         audit(conn, request, "auth.refresh_reuse_detected", target_type="user", target_id=reuse.user_id)
         return _error(401, "Session revoked. Sign in again.", clear_cookies=True)
     except svc.InvalidRefreshToken:
         return _error(401, "Session expired. Sign in again.", clear_cookies=True)
     audit(conn, request, "auth.refresh", actor_id=user_id)
-    return _token_response(user_id, new_raw, settings)
+    return _token_response(user_id, new_raw, settings, mfa_passed=mfa_passed)
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, responses={403: {}})

@@ -60,8 +60,10 @@ def test_role_change_takes_effect_immediately_and_is_audited(client, dsn, conn):
         f"/api/admin/users/{target['id']}/role", json={"role": "admin"}, headers=admin["headers"]
     )
     assert r.status_code == 200 and r.json()["role"] == "admin"
-    # Same access token, new role: authorization reads the DB, not the token.
-    assert client.get("/api/admin/users", headers=target["headers"]).status_code == 200
+    # Same access token, new role: authorization reads the DB, not the token. The new admin is
+    # recognised at once, and is then told to use MFA (admins need an MFA-verified session).
+    r = client.get("/api/admin/users", headers=target["headers"])
+    assert r.status_code == 403 and "multi-factor" in r.json()["detail"]
 
     client.patch(f"/api/admin/users/{target['id']}/role", json={"role": "user"}, headers=admin["headers"])
     assert client.get("/api/admin/users", headers=target["headers"]).status_code == 403

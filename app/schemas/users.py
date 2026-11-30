@@ -35,6 +35,40 @@ class DeleteAccountIn(BaseModel):
     password: str = Field(min_length=1, max_length=MAX_LENGTH)
 
 
+class MfaSetupIn(BaseModel):
+    """Re-authentication before attaching a second factor (a stolen access token alone must not
+    be able to bind the attacker's authenticator to the account)."""
+
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(min_length=1, max_length=MAX_LENGTH)
+
+
+class MfaSetupOut(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class MfaCodeIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(min_length=6, max_length=6, pattern=r"^[0-9]{6}$")
+
+
+class MfaEnabledOut(BaseModel):
+    recovery_codes: list[str]
+    detail: str = "MFA is on. Every session was signed out: sign in again with your code."
+
+
+class MfaDisableIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(min_length=1, max_length=MAX_LENGTH)
+    code: str = Field(min_length=6, max_length=20)
+
+
+class MfaStatusOut(BaseModel):
+    enabled: bool
+    recovery_codes_remaining: int
+
+
 class RoleUpdateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     role: Role
@@ -48,6 +82,7 @@ class AdminUserOut(BaseModel):
     created_at: datetime
     last_login_at: datetime | None
     deleted_at: datetime | None
+    mfa_enabled: bool = False
 
 
 class AuditEntryOut(BaseModel):

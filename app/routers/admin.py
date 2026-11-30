@@ -35,7 +35,8 @@ def list_users(
         pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
     return conn.execute(
         """
-        SELECT id, email, display_name, role, created_at, last_login_at, deleted_at
+        SELECT id, email, display_name, role, created_at, last_login_at, deleted_at,
+               mfa_enabled_at IS NOT NULL AS mfa_enabled
         FROM users
         WHERE (%(deleted)s OR deleted_at IS NULL)
           AND (%(p)s::text IS NULL OR email ILIKE %(p)s OR display_name ILIKE %(p)s)
