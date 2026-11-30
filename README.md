@@ -224,6 +224,10 @@ Gitleaks, private-key detection and file hygiene before every local commit:
 - **Notice and consent:** an in-app privacy notice (`#/privacy`); registration requires explicit
   consent to the current notice version plus an 18+ declaration, both recorded and audited.
   Existing accounts re-consent when the notice changes.
+- **Re-identification study:** a synthetic experiment comparing the grid with planar Laplace
+  noise and k-anonymity under real attacks. Fresh noise is averaged away (homes recovered to
+  4–49 m); the grid holds. The default share precision moved to 500 m on the evidence. See
+  **[docs/privacy/reidentification.md](docs/privacy/reidentification.md)**.
 - **Governance:** an Essential Eight self-assessment (honest baseline: Maturity Level 0 overall,
   because there is no MFA or backups yet) and a 25-item risk register drawn from every review,
   drill and assessment. See **[docs/privacy/essential-eight.md](docs/privacy/essential-eight.md)**

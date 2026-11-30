@@ -37,9 +37,11 @@ every precision.
 | Random offset fixed per favourite | Leaks nothing on repeat, but the offset distribution must be documented and hidden. It is harder to reason about. |
 | **Deterministic grid snap (chosen)** | Repeated requests return the same point, so there is nothing to average. Simple and verifiable. |
 
-The privacy experiment (`notebooks/reidentification.ipynb`, project 3) compares grid
-rounding with k-anonymity cloaking and planar Laplace noise (geo-indistinguishability)
-on synthetic data. Its results may revise this choice.
+**Measured (P3-5, [reidentification.md](reidentification.md)).** In a synthetic study, fresh
+Laplace noise let an attacker recover homes to within 4–49 m by averaging a month of releases,
+and 72–87 % of homes were re-identified even at 1 km-equivalent noise. The grid allowed 13–20 %
+at 1 km. The grid choice stands. Because 100 m cells were re-identified 80–97 % of the time,
+against 20–44 % at 500 m, the **default share precision is now 500 m** (migration 0012).
 
 ## Other leaks closed
 

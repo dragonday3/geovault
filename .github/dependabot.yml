@@ -18,3 +18,13 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  - package-ecosystem: pip
+    directory: /notebooks
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /notebooks
+    schedule:
+      interval: weekly

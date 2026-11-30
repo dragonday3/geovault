@@ -4,6 +4,28 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Privacy P3-5: re-identification experiment (2026-11-30)
+- `notebooks/reidentification.ipynb` (executed, with outputs), `notebooks/reid_lib.py`, and 8
+  tests in a pinned container (`notebooks/Dockerfile`). Setup:
+  - 200 synthetic users and 5,000 synthetic residents per city, placed around real OSM places
+    used only as a density proxy, with 28 days of check-ins;
+  - mechanisms: grid (GeoVault's `cloak_point`, reproduced exactly), planar Laplace with fresh
+    or fixed noise (ε matched to the grid's mean error), and k-anonymity;
+  - attacks: home and work inference, linkage with strong auxiliary data, population-wide
+    home linkage, and single-release anonymity sets;
+  - utility: mean error and 1 km "nearby" search overlap.
+- Results (`docs/privacy/reidentification.md`):
+  - fresh noise is averaged away, with homes recovered to 4–49 m and 72–87 % re-identified at
+    1 km-equivalent noise, against 13–20 % for the 1 km grid; the grid matches fixed-noise
+    Laplace;
+  - 100 m allows 80–97 % home re-identification, against 20–44 % at 500 m, while the "nearby"
+    overlap is 0.80.
+- **Default share precision 100 m → 500 m** for API clients (schema and migration 0012). The UI
+  already used 500 m.
+- Risk register: R-01 is quantified; new R-26 (home + work shared with one person). The PIA
+  and location-precision docs are updated.
+- CI: a `notebook` job runs the experiment library tests. Dependabot now covers `notebooks/`.
+
 ### Privacy P3-4: Essential Eight and risk register (2026-11-29)
 - `docs/privacy/essential-eight.md`: a self-assessment against the Essential Eight Maturity
   Model (November 2023), with each strategy mapped to what GeoVault actually runs.

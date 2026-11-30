@@ -30,7 +30,7 @@ def test_create_returns_exact_location_and_note_to_owner(client):
     fav = create(client, u)
     assert fav["location"] == MELB and fav["note"] == "gate code 4471"
     assert fav["region"] == "melbourne" and fav["visibility"] == "private"
-    assert fav["share_precision_m"] == 100
+    assert fav["share_precision_m"] == 500  # safer default from the P3-5 re-identification study
 
 
 def test_region_is_derived_server_side(client):

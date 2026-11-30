@@ -48,7 +48,7 @@ class FavouriteCreateIn(BaseModel):
     location: LatLon | None = None
     place_id: int | None = Field(default=None, ge=1)
     visibility: Visibility = "private"
-    share_precision_m: Precision = 100
+    share_precision_m: Precision = 500  # safer default (P3-5 re-identification study)
 
     @field_validator("label")
     @classmethod

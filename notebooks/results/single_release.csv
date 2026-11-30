@@ -1,0 +1,13 @@
+city,cell_m,median_anonymity_set,unique_pct,under5_pct
+melbourne,100,1,81.4,100.0
+melbourne,250,2,47.1,90.0
+melbourne,500,4,7.1,51.4
+melbourne,1000,12,1.4,11.4
+bengaluru,100,1,90.0,100.0
+bengaluru,250,1,54.3,92.9
+bengaluru,500,3,17.1,62.9
+bengaluru,1000,9,4.3,30.0
+ahmedabad,100,1,73.3,100.0
+ahmedabad,250,3,25.0,73.3
+ahmedabad,500,9,8.3,28.3
+ahmedabad,1000,23,1.7,10.0

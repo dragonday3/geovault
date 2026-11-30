@@ -96,3 +96,17 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE"
           config --severity HIGH,CRITICAL --exit-code 1 /src
+
+  notebook:
+    # P3-5 re-identification experiment: the library's own tests (grid == cloak_point, matched
+    # Laplace epsilon, k-anonymity cells, linkage sanity). The notebook itself is executed
+    # locally and committed with outputs.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build notebook image
+        run: docker build -f notebooks/Dockerfile -t geovault-notebook .
+      - name: Experiment library tests
+        run: docker run --rm -v "$PWD:/work:ro" -e PYTHONPATH=/work/notebooks -w /work/notebooks geovault-notebook pytest -q -p no:cacheprovider test_reid_lib.py

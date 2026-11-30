@@ -6,7 +6,8 @@ requires-python = ">=3.12"
 [tool.ruff]
 target-version = "py312"
 line-length = 110
-extend-exclude = ["frontend/vendor"]
+# Notebooks are executed analysis records; their logic lives in the linted, tested notebooks/reid_lib.py.
+extend-exclude = ["frontend/vendor", "*.ipynb"]
 
 [tool.ruff.lint]
 # S = flake8-bandit security rules. S608 (SQL built from strings) must stay silent on
@@ -16,6 +17,9 @@ select = ["E", "F", "W", "I", "B", "UP", "S"]
 [tool.ruff.lint.per-file-ignores]
 # Tests legitimately use assert and fixed test values.
 "tests/**" = ["S101", "S105", "S106"]
+# Experiment tests use assert; synthetic-data randomness is not a security use.
+"notebooks/test_*.py" = ["S101"]
+"notebooks/reid_lib.py" = ["S311"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

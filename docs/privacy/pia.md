@@ -126,8 +126,14 @@ leaks a home location. Existing mitigations:
 - no linked place or note in shared views;
 - private places disable every share at once.
 
-This is quantified in milestone **P3-5** (re-identification notebook), which will either
-confirm the grid choice or recommend stronger cloaking. Rating: **M**.
+**Quantified in P3-5** ([reidentification.md](reidentification.md)):
+- the deterministic grid resists averaging;
+- fresh noise does not (homes recovered to within 4–49 m);
+- 500 m roughly halves to quarters home re-identification compared with 100 m, while keeping
+  80 % "nearby" utility. The default precision moved to 500 m.
+
+The remaining exposure is auxiliary knowledge: one recipient given both your home and your
+workplace (risk R-26). Rating: **M**.
 
 ### 6.2 DPDP r.8(3) versus immediate erasure (interpretation)
 
