@@ -15,9 +15,9 @@ spreadsheet. `tests/unit/test_risk_register.py` checks that it stays internally 
 - **Status:** Open (treatment pending), Accepted (residual tolerated, with reason), Closed
   (fixed, with evidence).
 
-## Summary (2026-11-29)
+## Summary (2026-12-03)
 
-26 risks: **11 open, 8 accepted, 7 closed**. No Critical risks. The open High risks are:
+26 risks: **9 open, 10 accepted, 7 closed**. No Critical risks. The open High risks are:
 
 | ID | Risk | Residual | Treatment | When |
 |---|---|---|---|---|
@@ -27,7 +27,9 @@ spreadsheet. `tests/unit/test_risk_register.py` checks that it stays internally 
 | R-17 | GitHub and AWS account MFA not attested | 10 High | Operator attestation | Before C4 |
 
 R-01 (location cell membership) was quantified by the P3-5 re-identification study and
-remains accepted with evidence. That study also added R-26 (home + work shared with one person; Medium).
+remains accepted with evidence. That study also added R-26 (home + work shared with one person). R-26 and R-02 (re-sharing
+at a finer precision) now have in-app warnings and are accepted at Low/Medium residual:
+the owner is told, then decides.
 
 All four are **deployment readiness** items. They block C4 (going live on AWS), not the
 local portfolio build. R-16 (app MFA) was closed on 2026-11-30: TOTP is required for

@@ -327,3 +327,43 @@ def test_cloak_preview_is_owner_only(client):
         client.get(f"/api/favourites/{fav['id']}/cloak-preview", headers=other["headers"]).status_code == 404
     )
     assert client.get(f"/api/favourites/{fav['id']}/cloak-preview").status_code == 401
+
+
+# --- R-26: tell the owner when one person can see several of their places -------------------
+
+
+def _user_share(client, owner, fav_id, friend):
+    r = client.post(
+        f"/api/favourites/{fav_id}/share",
+        json={"type": "user", "email": friend["email"]},
+        headers=owner["headers"],
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_owner_is_told_when_recipient_already_holds_other_boxes(client):
+    owner, friend, other = make_user(client), make_user(client), make_user(client)
+    home = create(client, owner, label="Home")
+    work = create(client, owner, label="Work")
+    gym = create(client, owner, label="Gym")
+    private = create(client, owner, label="Diary spot", visibility="private")
+
+    assert _user_share(client, owner, home["id"], friend)["recipient_also_holds"] == []
+    assert _user_share(client, owner, work["id"], friend)["recipient_also_holds"] == ["Home"]
+    # Another person holds nothing of the owner's yet: no warning.
+    assert _user_share(client, owner, gym["id"], other)["recipient_also_holds"] == []
+
+    # Revoked keys and private boxes do not count (the recipient cannot see them).
+    home_key = client.get(f"/api/favourites/{home['id']}/shares", headers=owner["headers"]).json()[0]
+    client.delete(f"/api/favourites/{home['id']}/shares/{home_key['id']}", headers=owner["headers"])
+    client.patch(f"/api/favourites/{private['id']}", json={"visibility": "shared"}, headers=owner["headers"])
+    _user_share(client, owner, private["id"], friend)
+    client.patch(f"/api/favourites/{private['id']}", json={"visibility": "private"}, headers=owner["headers"])
+    assert _user_share(client, owner, gym["id"], friend)["recipient_also_holds"] == ["Work"]
+
+
+def test_link_shares_carry_no_recipient_list(client):
+    owner = make_user(client)
+    fav = create(client, owner)
+    assert share_link(client, owner, fav).get("recipient_also_holds") is None

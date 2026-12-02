@@ -4,6 +4,26 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Sharing warnings and a commit-ordering fix (2026-12-03)
+- **R-26 (home + work to one person).** Issuing a user key now returns
+  `recipient_also_holds`: the labels of the owner's other boxes that person can currently
+  see. Revoked or expired keys and private boxes are excluded. A dialog names those boxes,
+  explains why a pair is more identifying than either place alone, and offers a one-click
+  revoke. Tested and mutation-checked.
+- **R-02 (re-sharing at a finer precision).** Lowering a box's precision while keys are
+  active now asks first. The dialog gives the number of keys, warns that holders see the
+  smaller cell at once, and suggests a new box instead.
+- R-02 and R-26 are now accepted risks: the owner is warned, then decides. Register: 9 open,
+  10 accepted, 7 closed.
+- **Bug fixed: writes were committed after the response was sent.** FastAPI's default
+  `yield`-dependency scope runs teardown, here the pool commit, after the response goes out.
+  A client acting on a 2xx at once could miss its own write. Examples:
+  - logging in straight after registering got "Invalid email or password";
+  - the key list fetched just after issuing a key did not show it.
+  `Conn` now uses `Depends(get_conn, scope="function")`, which commits before responding. A
+  raw-ASGI test checks from a second connection that the row is visible when the response
+  starts; it fails without the fix. 396 tests pass.
+
 ### Dependencies (2026-12-02)
 - Merged Dependabot #5: certifi 2026.11.20, httpx 0.29.0, packaging 26.4 (dev/test). 393 tests
   pass.
@@ -25,7 +45,8 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
   procedure is in the README under *Upgrading the database image*.
 - The new PostgreSQL patch release checks privileges before read-only mode. The GeoServer-role
   test now asserts `transaction_read_only = on` directly and accepts either refusal for a write,
-  which makes it stronger and version-independent. 395 tests pass.
+  which makes it stronger and version-independent. 393 tests pass at that commit (395 with the
+  sharing warnings that follow).
 
 ### Security: multi-factor authentication, required for administrators (2026-11-30)
 - **TOTP (RFC 6238)** on the standard library, checked against the RFC test vectors.

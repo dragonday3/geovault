@@ -123,7 +123,31 @@ def share_with_user(
             ).fetchone()["id"]
     except psycopg.errors.UniqueViolation:
         raise AlreadyShared from None
-    return get_share(conn, favourite_id, share_id)
+    share = get_share(conn, favourite_id, share_id)
+    share["recipient_also_holds"] = recipient_other_boxes(conn, owner_id, recipient["id"], favourite_id)
+    return share
+
+
+def recipient_other_boxes(
+    conn: Connection, owner_id: uuid.UUID, recipient_id: uuid.UUID, exclude_favourite_id: uuid.UUID
+) -> list[str]:
+    """Labels of the owner's OTHER boxes this recipient can currently see (risk R-26).
+
+    Two places seen together, such as home and work, identify a person far more than either
+    alone (re-identification study, P3-5). The owner is told so they can choose; nothing here
+    reveals anything the owner cannot already see in their own key lists.
+    """
+    rows = conn.execute(
+        """
+        SELECT DISTINCT f.label FROM shares s JOIN favourites f ON f.id = s.favourite_id
+        WHERE f.owner_id = %s AND f.id <> %s AND s.shared_with_user_id = %s
+          AND s.revoked_at IS NULL AND (s.expires_at IS NULL OR s.expires_at > now())
+          AND f.visibility <> 'private'
+        ORDER BY f.label
+        """,
+        (owner_id, exclude_favourite_id, recipient_id),
+    ).fetchall()
+    return [r["label"] for r in rows]
 
 
 def share_by_link(conn: Connection, favourite_id: uuid.UUID, hours: int) -> tuple[dict, str]:

@@ -133,7 +133,8 @@ leaks a home location. Existing mitigations:
   80 % "nearby" utility. The default precision moved to 500 m.
 
 The remaining exposure is auxiliary knowledge: one recipient given both your home and your
-workplace (risk R-26). Rating: **M**.
+workplace (risk R-26). Rating: **M**. Since 2026-12-03 the owner is warned when one person
+already holds keys to their other boxes, with a one-click revoke.
 
 ### 6.2 DPDP r.8(3) versus immediate erasure (interpretation)
 

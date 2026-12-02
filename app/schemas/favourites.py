@@ -167,6 +167,9 @@ class ShareOut(BaseModel):
     # Only present in the creation response: the raw link token is never stored or shown again.
     token: str | None = None
     path: str | None = None
+    # Only in a user-share creation response: the owner's other boxes this person already
+    # holds keys to (R-26: home + work together are far more identifying than either alone).
+    recipient_also_holds: list[str] | None = None
 
 
 class CloakPreviewOut(BaseModel):

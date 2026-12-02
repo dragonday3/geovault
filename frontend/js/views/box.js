@@ -58,6 +58,25 @@ export async function render(ctx, params) {
         : h("p", { class: "note-slip note-empty", text: "No private note." }));
   }
 
+  let activeKeys = 0;
+
+  // R-26: places seen together (home + work) identify a person far more than either alone.
+  async function warnPair(share) {
+    const others = share.recipient_also_holds.join(", ");
+    const revoke = await confirmDialog({
+      title: `${share.recipient_display_name} can now see more than one of your places`,
+      text: `They already hold keys to: ${others}. Places seen together, like home and work, identify you far more than any one of them (GeoVault's re-identification study). Keep this key, or revoke it now? Sharing at 1 km lowers the risk.`,
+      confirmLabel: "Revoke this key",
+      danger: true,
+    });
+    if (!revoke) return;
+    try {
+      await api(`/api/favourites/${fav.id}/shares/${share.id}`, { method: "DELETE" });
+      toast("Key revoked.");
+      renderKeys();
+    } catch (err) { toast(err.message, "error"); }
+  }
+
   // ---------------------------------------------------------------- the cloak lens
   async function loadPreview() {
     previews = await api(`/api/favourites/${fav.id}/cloak-preview`);
@@ -68,6 +87,17 @@ export async function render(ctx, params) {
     const shared = lensMode === "shared";
     const modeSeg = segmented("Lens", [["owner", "Owner view"], ["shared", "Shared view"]], () => lensMode, (v) => { lensMode = v; renderLens(); });
     const precSeg = segmented("Share precision", PRECISIONS.map((x) => [x, fmt.metres(x)]), () => fav.share_precision_m, async (v) => {
+      // R-02: a finer cell is shown to existing key holders at once, and anyone who noted the
+      // coarser cell can intersect the two. Ask before narrowing what is already shared.
+      if (v < fav.share_precision_m && activeKeys > 0) {
+        const ok = await confirmDialog({
+          title: "Show key holders a more precise spot?",
+          text: `${activeKeys} active ${activeKeys === 1 ? "key sees" : "keys see"} this box. They will see a ${fmt.metres(v)} cell instead of ${fmt.metres(fav.share_precision_m)} straight away, and anyone who noted the old cell learns the smaller one. To share more precisely with someone new, consider a new box instead.`,
+          confirmLabel: `Use ${fmt.metres(v)}`,
+          danger: true,
+        });
+        if (!ok) { renderLens(); return; }
+      }
       try {
         fav = await api(`/api/favourites/${fav.id}`, { method: "PATCH", body: { share_precision_m: v } });
         fav.number = boxes.find((b) => b.id === fav.id)?.number ?? 0;
@@ -142,6 +172,7 @@ export async function render(ctx, params) {
     let shares = [];
     try { shares = await api(`/api/favourites/${fav.id}/shares`); } catch (err) { toast(err.message, "error"); }
     const active = shares.filter((s) => !s.revoked_at && fmt.expiry(s.expires_at).state !== "dead");
+    activeKeys = active.length;
 
     const tags = shares.map((s) => {
       const exp = fmt.expiry(s.expires_at);
@@ -214,6 +245,7 @@ export async function render(ctx, params) {
         onceLink = share.token ? `${window.location.origin}/#/share/${share.token}` : null;
         toast(share.type === "user" ? `Key issued to ${share.recipient_display_name}.` : "Link key issued.");
         renderKeys();
+        if (share.recipient_also_holds?.length) await warnPair(share);
       } catch (err) {
         clear(errorSlot, formError(err.message));
         issue.disabled = false;
