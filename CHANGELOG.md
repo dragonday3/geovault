@@ -15,6 +15,17 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
   existing data volume; it needs a planned dump and restore.
 - `dependabot.yml` now ignores Python ≥ 3.13 and PostGIS ≥ 17, with the reasons above, so both
   kinds of upgrade are deliberate projects rather than weekly PRs.
+- Dependabot then auto-closed #2 and #4 (the ignore rules apply) and proposed in-policy
+  updates. Merged:
+  - **#6 PostGIS 16-3.5 → 16-3.6**, still PostgreSQL 16;
+  - **#7 uvicorn 0.55.0**.
+- The PostGIS image moved to a newer OS (glibc 2.31 → 2.41). On the existing dev volume this
+  needed `ALTER EXTENSION postgis UPDATE` (3.5.2 → 3.6.4), then `REINDEX` and
+  `REFRESH COLLATION VERSION`, because text index ordering can change with glibc. The
+  procedure is in the README under *Upgrading the database image*.
+- The new PostgreSQL patch release checks privileges before read-only mode. The GeoServer-role
+  test now asserts `transaction_read_only = on` directly and accepts either refusal for a write,
+  which makes it stronger and version-independent. 395 tests pass.
 
 ### Security: multi-factor authentication, required for administrators (2026-11-30)
 - **TOTP (RFC 6238)** on the standard library, checked against the RFC test vectors.

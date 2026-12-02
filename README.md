@@ -122,6 +122,25 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 - Changed DB passwords after the first run? The DB is initialised once per volume:
   `docker compose down -v` (**deletes local data**) then start again.
 
+## Upgrading the database image
+
+The database image (`postgis/postgis:16-x.y`) is pinned by tag and digest. Dependabot proposes
+patch updates within PostgreSQL 16; majors (17+) are ignored because they need a planned dump
+and restore. After a PostGIS or base-OS change, run these once on an **existing** data volume
+(fresh volumes need nothing):
+
+```powershell
+docker compose up -d db
+# PostGIS: move the extension in the database to the new library version
+docker compose exec db psql -U postgres -d geovault -c "ALTER EXTENSION postgis UPDATE;"
+# If PostgreSQL warns about a "collation version mismatch" (the image's OS/glibc changed):
+# rebuild indexes, then record the new collation version (text sort order can differ).
+docker compose exec db psql -U postgres -d geovault -c "REINDEX DATABASE geovault;" -c "ALTER DATABASE geovault REFRESH COLLATION VERSION;"
+docker compose exec db psql -U postgres -d postgres -c "ALTER DATABASE postgres REFRESH COLLATION VERSION;"
+docker compose exec db psql -U postgres -d template1 -c "ALTER DATABASE template1 REFRESH COLLATION VERSION;"
+docker compose up -d --build api
+```
+
 ## Testing
 
 ```powershell

@@ -59,7 +59,10 @@ def test_cannot_read_any_other_table(ro, table):
 
 
 def test_every_transaction_is_read_only(ro):
-    with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
+    # Asserted directly: which refusal a write hits first (privilege or read-only) depends on
+    # the PostgreSQL release (16.x patch releases changed it), so test both layers separately.
+    assert ro.execute("SHOW transaction_read_only").fetchone()[0] == "on"
+    with pytest.raises((psycopg.errors.ReadOnlySqlTransaction, psycopg.errors.InsufficientPrivilege)):
         ro.execute("DELETE FROM public_places")
 
 
