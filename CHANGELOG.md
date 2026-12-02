@@ -4,6 +4,18 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Dependencies (2026-12-02)
+- Merged Dependabot #5: certifi 2026.11.20, httpx 0.29.0, packaging 26.4 (dev/test). 393 tests
+  pass.
+- **Rejected Dependabot #4.** The app Dockerfile pinned only a digest (`python@sha256:…`), so
+  the "digest update" was actually **Python 3.12 → 3.15**, and Trivy failed it. The base image
+  is now pinned by tag **and** digest (`python:3.12-slim@sha256:5b5fe805…`, the current 3.12
+  security rebuild; Trivy clean), so future updates stay on 3.12.
+- **Rejected Dependabot #2** (PostGIS 16 → 18). A PostgreSQL major upgrade cannot start on the
+  existing data volume; it needs a planned dump and restore.
+- `dependabot.yml` now ignores Python ≥ 3.13 and PostGIS ≥ 17, with the reasons above, so both
+  kinds of upgrade are deliberate projects rather than weekly PRs.
+
 ### Security: multi-factor authentication, required for administrators (2026-11-30)
 - **TOTP (RFC 6238)** on the standard library, checked against the RFC test vectors.
   - Secrets are encrypted with AES-256-GCM under a new required `GEOVAULT_MFA_KEY` (64 hex),

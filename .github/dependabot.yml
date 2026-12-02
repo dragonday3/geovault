@@ -13,11 +13,21 @@ updates:
     directory: /app
     schedule:
       interval: weekly
+    ignore:
+      # Python minor upgrades (3.13+) are deliberate projects, not weekly patches: digest
+      # updates within 3.12 still arrive. (A digest-only pin once let 3.15 in by accident.)
+      - dependency-name: "python"
+        versions: [">=3.13"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # PostgreSQL major upgrades (16 -> 17+) cannot start on the existing data volume: they
+      # need a planned dump/restore (pg_upgrade). Patch and PostGIS updates within 16 still arrive.
+      - dependency-name: "postgis/postgis"
+        versions: [">=17"]
 
   - package-ecosystem: pip
     directory: /notebooks
@@ -28,3 +38,8 @@ updates:
     directory: /notebooks
     schedule:
       interval: weekly
+    ignore:
+      # Python minor upgrades (3.13+) are deliberate projects, not weekly patches: digest
+      # updates within 3.12 still arrive. (A digest-only pin once let 3.15 in by accident.)
+      - dependency-name: "python"
+        versions: [">=3.13"]
