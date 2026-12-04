@@ -4,6 +4,27 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Encrypted backups and a restore drill (R-18, 2026-12-05)
+- `ops/backup.sh` writes `backups/geovault-<UTC>.tar.gpg`. It contains a custom-format
+  `pg_dump`, a tar of the photos and a SHA-256 manifest, encrypted with GnuPG AES-256 under
+  `GEOVAULT_BACKUP_PASSPHRASE` (20+ characters). The archive is written to a temporary name and
+  then renamed. Archives older than 30 days are deleted, so erasure reaches the backups.
+- `ops/restore.sh` decrypts, verifies every checksum, and restores ownership and grants as
+  dumped. It refuses a database that already has tables (exit 3) and a non-empty photo folder,
+  so it can never overwrite the live data.
+- `ops/drill.sh` and `ops/check_restore.sh`: back up, restore into a scratch database, compare
+  every table's row count and every photo's checksum, and check that the audit log is still
+  append-only for the API role (R-15). Then they prove refusal of a wrong passphrase, a
+  one-byte change and a restore over a non-empty database, and drop the scratch database.
+- Compose `ops` profile services (`backup`, `drill`, `restore`) run as uid 10001: read-only
+  root, no capabilities, photos mounted read-only for backups.
+- CI runs the drill after the test suite.
+- Mutation-checked: removing the non-empty guard, the photo restore or the expiry each fails
+  the drill. The first version of the drill passed without the guard, because `pg_restore`
+  also failed; it now requires the guard's own exit code.
+- Dev drill on the live data: PASS. 29,402 places, 28 users, 2 photos identical, grants intact.
+- R-18 is reduced from High to Medium and stays open for the off-host copy in C4.
+
 ### Real client addresses behind a reverse proxy (R-14, 2026-12-05)
 - Drill 1 found that behind NAT or a proxy every client shares one address, which blinds
   per-IP rate limits and the audit log. Uvicorn trusted forwarded headers only from

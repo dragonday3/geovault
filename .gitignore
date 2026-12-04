@@ -40,3 +40,6 @@ docs/phase-0-plan.md
 .impeccable/questions/
 .impeccable/mocks/
 .impeccable/build/
+
+# Encrypted backup archives (ops/backup.sh): never committed
+/backups/

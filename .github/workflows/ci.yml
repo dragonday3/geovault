@@ -49,12 +49,15 @@ jobs:
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
             echo "GEOVAULT_DB_PASSWORD=$(openssl rand -hex 24)"
             echo "GEOVAULT_API_DB_PASSWORD=$(openssl rand -hex 24)"
+            echo "GEOVAULT_BACKUP_PASSPHRASE=$(openssl rand -hex 24)"
             echo "GEOVAULT_JWT_SECRET=$(openssl rand -hex 32)"
             echo "GEOVAULT_MFA_KEY=$(openssl rand -hex 32)"
             echo "GEOVAULT_GEOSERVER_DB_PASSWORD=$(openssl rand -hex 24)"
           } > .env
       - name: Run test suite (API, DB constraints, import integrity, static frontend checks)
         run: docker compose -f compose.test.yml run --rm --build test
+      - name: Backup and restore drill (encrypt, restore into a scratch DB, compare, tamper checks)
+        run: docker compose -f compose.test.yml --profile ops run --rm drill
       - name: Tear down
         if: always()
         run: docker compose -f compose.test.yml down -v

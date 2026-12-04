@@ -77,6 +77,86 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [backend]
 
+  # --- Backups (R-18; opt-in: `docker compose --profile ops run --rm <service>`) ----------
+  # backup: encrypted archive into ./backups.  drill: back up, restore into a scratch DB,
+  # compare, drop it.  restore <file>: into an EMPTY database (TARGET_DB) and EMPTY photos.
+  backup:
+    profiles: [ops]
+    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    entrypoint: ["sh", "/ops/backup.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: geovault
+      GEOVAULT_BACKUP_PASSPHRASE: ${GEOVAULT_BACKUP_PASSPHRASE:?set GEOVAULT_BACKUP_PASSPHRASE in .env}
+      GEOVAULT_BACKUP_KEEP_DAYS: ${GEOVAULT_BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ./ops:/ops:ro
+      - ./backups:/backups
+      - photos:/data/photos:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    user: "10001:10001"  # the API's uid: can read the photo files, nothing more
+    read_only: true
+    tmpfs: ["/tmp:size=1g"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+
+  drill:
+    profiles: [ops]
+    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    entrypoint: ["sh", "/ops/drill.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: geovault
+      GEOVAULT_BACKUP_PASSPHRASE: ${GEOVAULT_BACKUP_PASSPHRASE:?set GEOVAULT_BACKUP_PASSPHRASE in .env}
+      GEOVAULT_BACKUP_KEEP_DAYS: ${GEOVAULT_BACKUP_KEEP_DAYS:-30}
+    volumes:
+      - ./ops:/ops:ro
+      - ./backups:/backups
+      - photos:/data/photos:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    user: "10001:10001"  # the API's uid: can read the photo files, nothing more
+    read_only: true
+    tmpfs: ["/tmp:size=1g"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+
+  restore:
+    profiles: [ops]
+    image: postgis/postgis:16-3.6@sha256:d07ce3f06f657b6516c7511412232e97174d7e9dcf4c9fe520109b682b44a201
+    entrypoint: ["sh", "/ops/restore.sh"]
+    environment:
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: geovault
+      GEOVAULT_BACKUP_PASSPHRASE: ${GEOVAULT_BACKUP_PASSPHRASE:?set GEOVAULT_BACKUP_PASSPHRASE in .env}
+      GEOVAULT_BACKUP_KEEP_DAYS: ${GEOVAULT_BACKUP_KEEP_DAYS:-30}
+      TARGET_DB: ${GEOVAULT_RESTORE_DB:-geovault_restore}
+      PHOTO_TARGET: /restore/photos
+    volumes:
+      - ./ops:/ops:ro
+      - ./backups:/backups
+      - photos:/restore/photos
+    depends_on:
+      db:
+        condition: service_healthy
+    user: "10001:10001"  # the API's uid: can read the photo files, nothing more
+    read_only: true
+    tmpfs: ["/tmp:size=1g"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+
   # --- GeoServer (opt-in: `docker compose --profile geoserver up -d`) ----------------------
   # Publishes ONLY the public places view over WMS/WFS. Reads the DB as geoserver_ro, which
   # can select from public_places and nothing else. ~1.5 GB RAM, hence opt-in.

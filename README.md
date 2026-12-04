@@ -122,6 +122,37 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 - Changed DB passwords after the first run? The DB is initialised once per volume:
   `docker compose down -v` (**deletes local data**) then start again.
 
+## Backups and restore (R-18)
+
+Backups are encrypted archives of the database (`pg_dump`, custom format) and the photo store,
+with a SHA-256 manifest. They use GnuPG AES-256 under `GEOVAULT_BACKUP_PASSPHRASE` and are
+written to `./backups` (gitignored). Archives older than `GEOVAULT_BACKUP_KEEP_DAYS` (30) are
+deleted, so data erased in the app leaves the backups within that window.
+
+```powershell
+docker compose --profile ops run --rm backup     # one encrypted archive
+docker compose --profile ops run --rm drill      # backup, restore into a scratch DB, compare, drop it
+```
+
+**Keep a copy of the passphrase off this machine.** Without it the archives cannot be restored.
+
+To recover after a loss, restore into an **empty** database. `restore.sh` refuses a database
+that already has tables, and a photo folder that is not empty. Set `GEOVAULT_RESTORE_DB` to the
+target database:
+
+```powershell
+docker compose --profile ops run --rm restore /backups/geovault-<time>.tar.gpg
+```
+
+The drill also runs in CI after the test suite. It checks:
+- row counts of every table and every photo's checksum;
+- that the audit log is still append-only for the API role after a restore;
+- that a wrong passphrase, a one-byte change to the archive, and a restore over a non-empty
+  database are all refused.
+
+The archives sit on the same machine as the database. An off-host copy is part of the AWS
+deploy (C4), until then R-18 stays open at Medium.
+
 ## Upgrading an existing database to the split roles (2026-12)
 
 Volumes created before migration 0014 need the API role created once. New volumes get it
