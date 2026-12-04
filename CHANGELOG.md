@@ -4,6 +4,33 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Append-only audit log: separate owner and runtime roles (R-15, 2026-12-05)
+- The API used to connect as `geovault_app`, the schema **owner**. An owner can always re-grant
+  itself rights, drop triggers or delete rows, so a compromised API could erase its own audit
+  trail. A plain `REVOKE` or a trigger would not have stopped this.
+- New runtime role **`geovault_api`** (`db/init/25_api_role.sh`, grants in migration 0014):
+  - data access only;
+  - on `audit_log`, `INSERT` and `SELECT` only;
+  - no access to `schema_migrations`.
+- Default privileges give later tables the same data access. Retention reaches old audit rows
+  only through `audit_retention()`, a `SECURITY DEFINER` function owned by `geovault_app`. It
+  refuses periods below the 365-day floor, so a shorter period is blocked in the database too,
+  not only in Python.
+- Migrations now run in a one-shot **`migrate`** compose service with the owner credentials.
+  The API starts only after it succeeds and never receives the owner password. `create_app`
+  migrates only when `migration_database_url` is set (the test suite does this).
+- The test suite now runs the app as `geovault_api`, so a missing grant fails CI. New
+  `tests/integration/test_api_role.py` tries, as the API role:
+  - `DELETE`, `UPDATE` and `TRUNCATE` on the audit log;
+  - `DROP`, `ALTER` and `CREATE`;
+  - a self-`GRANT`;
+  - retention below the floor;
+  - and runs the real purge.
+- Mutation-checked: removing the `REVOKE` or weakening the floor fails the tests. 412 tests pass.
+- Existing volumes: see the README, *Upgrading an existing database to the split roles*. Add
+  `GEOVAULT_API_DB_PASSWORD` to `.env`.
+- Risk register: R-15 closed (8 open, 10 accepted, 8 closed).
+
 ### Sharing warnings and a commit-ordering fix (2026-12-03)
 - **R-26 (home + work to one person).** Issuing a user key now returns
   `recipient_also_holds`: the labels of the owner's other boxes that person can currently

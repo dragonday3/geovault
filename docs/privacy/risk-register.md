@@ -15,9 +15,9 @@ spreadsheet. `tests/unit/test_risk_register.py` checks that it stays internally 
 - **Status:** Open (treatment pending), Accepted (residual tolerated, with reason), Closed
   (fixed, with evidence).
 
-## Summary (2026-12-03)
+## Summary (2026-12-05)
 
-26 risks: **9 open, 10 accepted, 7 closed**. No Critical risks. The open High risks are:
+26 risks: **8 open, 10 accepted, 8 closed**. No Critical risks. The open High risks are:
 
 | ID | Risk | Residual | Treatment | When |
 |---|---|---|---|---|

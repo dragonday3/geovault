@@ -86,8 +86,8 @@ happens inside SQL, and the non-owner response models have no field that could c
 
 - **Free-text labels** are shared as written, and could contain personal information.
 - **OSM tiles** disclose the viewed area to a third party.
-- **App-level access to the audit log:** the app role can delete audit rows. Shipping logs off
-  the host (C4: CloudWatch with retention) is the mitigation.
+- **App-level access to the audit log:** closed 2026-12 (R-15). The API's role can only append
+  and read audit rows. Shipping logs off the host (C4) adds a copy the host cannot touch.
 - **Unconfirmed emails:** accounts are not email-verified, so someone could register an
   address they don't own. Low impact, because nothing is sent to that address.
 - **Deployed log retention:** the one-year DPDP requirement and the in-India CERT-In

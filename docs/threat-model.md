@@ -55,7 +55,7 @@ flowchart LR
   UI -- "TB1 HTTPS/JSON, Bearer + HttpOnly refresh cookie + CSRF header" --> API
   UI -- "TB2 WMS/WFS read-only" --> GS
   UI -. "TB8 tile GETs (origin-only Referer)" .-> OSM
-  API -- "TB3 geovault_app (non-superuser)" --> DB
+  API -- "TB3 geovault_api (data only; audit append-only)" --> DB
   GS -- "TB4 geoserver_ro: SELECT public_places only" --> DB
   API -- "TB5 server-generated keys" --> PH
   API -- "TB6" --> LOG

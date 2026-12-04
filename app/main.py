@@ -30,7 +30,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        migrate.apply(dsn, settings.migrations_dir)
+        if settings.migration_database_url:
+            migrate.apply(settings.migration_database_url.get_secret_value(), settings.migrations_dir)
         app.state.pool = create_pool(dsn)
         app.state.pool.open(wait=True, timeout=30)
         try:

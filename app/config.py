@@ -19,6 +19,10 @@ class Settings(BaseSettings):
 
     # SecretStr keeps the DSN (which embeds the DB password) out of reprs and logs.
     database_url: SecretStr
+    # Owner-role DSN, used ONLY to run migrations at startup. Dev and production leave it unset:
+    # there the one-shot `migrate` service runs them, so the API never holds the owner password
+    # (R-15). The test suite sets it to migrate the throwaway test database.
+    migration_database_url: SecretStr | None = None
     env: Literal["local", "production"] = "local"
     migrations_dir: Path = Path(__file__).resolve().parent.parent / "db" / "migrations"
     frontend_dir: Path = Path(__file__).resolve().parent.parent / "frontend"

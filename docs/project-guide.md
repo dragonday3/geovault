@@ -195,7 +195,7 @@ thing published: see [geoserver.md](geoserver.md).
 ```mermaid
 flowchart LR
   B["Browser<br/>vanilla JS + Leaflet"] -- JSON over HTTP --> A["FastAPI<br/>routers → security dependencies → services"]
-  A -- "SQL with bound parameters<br/>role: geovault_app" --> D[("PostgreSQL 16 + PostGIS")]
+  A -- "SQL with bound parameters<br/>role: geovault_api" --> D[("PostgreSQL 16 + PostGIS")]
   A --> P[("Photo files<br/>random names")]
   A --> L[["JSON logs<br/>(redacted)"]]
   G["GeoServer (optional)"] -- "role: geoserver_ro<br/>(one view, read-only)" --> D

@@ -122,6 +122,18 @@ verification: **[docs/geoserver.md](docs/geoserver.md)**.
 - Changed DB passwords after the first run? The DB is initialised once per volume:
   `docker compose down -v` (**deletes local data**) then start again.
 
+## Upgrading an existing database to the split roles (2026-12)
+
+Volumes created before migration 0014 need the API role created once. New volumes get it
+automatically.
+
+```powershell
+# 1. Add GEOVAULT_API_DB_PASSWORD (a long random value) to .env
+docker compose up -d db
+MSYS_NO_PATHCONV=1 docker compose exec -T db sh /docker-entrypoint-initdb.d/25_api_role.sh
+docker compose up -d --build     # migrate applies 0014, then the API starts as geovault_api
+```
+
 ## Upgrading the database image
 
 The database image (`postgis/postgis:16-x.y`) is pinned by tag and digest. Dependabot proposes
@@ -195,8 +207,15 @@ Gitleaks, private-key detection and file hygiene before every local commit:
 ## Security design (implemented so far)
 
 - **Network exposure:** the API is published on `127.0.0.1` only; the database has no published port.
-- **Least-privilege database role:** the API connects as `geovault_app` (not superuser, cannot create
-  roles, cannot read server files). PostGIS is installed by the superuser at init time.
+- **Least-privilege database roles (R-15):** three roles, none of them superuser.
+  - `geovault_app` owns the schema. Only the one-shot `migrate` service uses it.
+  - The API connects as `geovault_api`, which has data access only. It cannot change the schema
+    or grant itself rights. On `audit_log` it can only add and read rows, so a compromised API
+    cannot erase its tracks. Retention reaches old audit rows through `audit_retention()` only,
+    which refuses periods below the 365-day legal floor.
+  - `geoserver_ro` reads one view.
+  - PostGIS is installed by the superuser at init time.
+  - The tests run the app as `geovault_api`, so missing grants fail CI.
 - **SQL injection:** every value is a bound parameter. Optional filters use
   `(%(x)s IS NULL OR col = %(x)s)` and dynamic `UPDATE`s use `psycopg.sql` identifiers from an
   allowlist. Ruff's bandit rules (`S608`) run on all code; the few suppressions are annotated
@@ -291,8 +310,8 @@ embedded. Places in the Indian cities (Bengaluru, Ahmedabad) link out to Bhuvan 
 
 ```
 app/            FastAPI application (config, database pool, migrations runner, routers, schemas)
-db/init/        one-time database bootstrap (least-privilege app role)
-db/migrations/  numbered SQL migrations, applied automatically at API start-up
+db/init/        database bootstrap: owner, API and GeoServer roles (idempotent, re-runnable)
+db/migrations/  numbered SQL migrations, applied by the one-shot migrate service
 data/           dataset catalogue (sources.py), fetcher, importer, raw snapshots, test seeds
 docs/           threat model, test plan, data sources, authentication, GeoServer, privacy
 frontend/       the hall UI: index.html, styles.css, icons.svg, js/ (api, dom, map, views/*), vendored Leaflet + fonts

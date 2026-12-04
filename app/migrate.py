@@ -47,8 +47,12 @@ def apply(dsn: str, migrations_dir: Path) -> list[str]:
 
 
 if __name__ == "__main__":
-    from app.config import get_settings
+    # The one-shot `migrate` service: owner credentials only, none of the API's secrets.
+    import os
 
     logging.basicConfig(level=logging.INFO)
-    s = get_settings()
-    print(apply(s.database_url.get_secret_value(), s.migrations_dir) or "up to date")
+    dsn = os.environ.get("GEOVAULT_MIGRATION_DATABASE_URL")
+    if not dsn:
+        raise SystemExit("GEOVAULT_MIGRATION_DATABASE_URL is not set")
+    migrations_dir = Path(__file__).resolve().parent.parent / "db" / "migrations"
+    print(apply(dsn, migrations_dir) or "up to date")

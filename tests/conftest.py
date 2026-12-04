@@ -18,10 +18,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ALLOWED_TEST_DB_HOSTS = {"localhost", "127.0.0.1", "db-test"}
 
 
-def _test_dsn() -> str:
-    dsn = os.environ.get("GEOVAULT_DATABASE_URL")
+def _test_dsn(var: str = "GEOVAULT_DATABASE_URL") -> str:
+    dsn = os.environ.get(var)
     if not dsn:
-        pytest.exit("GEOVAULT_DATABASE_URL is not set", returncode=2)
+        pytest.exit(f"{var} is not set", returncode=2)
     host = urlparse(dsn).hostname
     if host not in ALLOWED_TEST_DB_HOSTS:
         pytest.exit(
@@ -37,13 +37,22 @@ def dsn() -> str:
 
 
 @pytest.fixture(scope="session")
-def client(dsn):
-    """App with migrations applied (lifespan runs on enter) and the sample seed loaded."""
+def api_dsn() -> str:
+    """The API's runtime role (geovault_api): what the app under test connects as."""
+    return _test_dsn("GEOVAULT_API_DATABASE_URL")
+
+
+@pytest.fixture(scope="session")
+def client(dsn, api_dsn):
+    """App with migrations applied (lifespan runs on enter) and the sample seed loaded.
+
+    Migrations run as the owner; the app itself runs as geovault_api, exactly as deployed.
+    """
     from app.config import Settings
     from app.main import create_app
     from load_places import load
 
-    app = create_app(Settings(database_url=dsn, env="local"))
+    app = create_app(Settings(database_url=api_dsn, migration_database_url=dsn, env="local"))
     # https base URL: the session cookies are Secure, and like a browser the client only
     # sends Secure cookies over HTTPS.
     with TestClient(app, base_url="https://testserver") as c:

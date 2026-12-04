@@ -18,6 +18,7 @@ Legal anchors (see the retention doc for detail):
 from dataclasses import asdict, dataclass
 
 from psycopg import Connection, Rollback
+from psycopg.rows import tuple_row
 
 CERT_IN_MIN_LOG_DAYS = 180  # CERT-In Directions 2022
 DPDP_MIN_LOG_DAYS = 365  # DPDP Rules 2025 r.6(1)(e), r.8(3)
@@ -86,22 +87,18 @@ def purge(
             (p.ended_share_days,),
         ).rowcount
 
-        # Audit log, step 1: keep the event, drop who-was-where (IP, browser) once the legal
-        # log-retention period (DPDP Rules: one year) has passed.
-        result.audit_minimised = conn.execute(
-            """
-            UPDATE audit_log SET ip = NULL, user_agent = NULL
-             WHERE created_at < now() - make_interval(days => %s::int)
-               AND (ip IS NOT NULL OR user_agent IS NOT NULL)
-            """,
-            (p.audit_minimise_days,),
-        ).rowcount
-
-        # Audit log, step 2: remove the event itself.
-        result.audit_deleted = conn.execute(
-            "DELETE FROM audit_log WHERE created_at < now() - make_interval(days => %s::int)",
-            (p.audit_delete_days,),
-        ).rowcount
+        # Audit log: keep the event but drop who-was-where (IP, browser) once the legal
+        # log-retention period (DPDP Rules: one year) has passed, then remove the event itself.
+        # The API role cannot UPDATE or DELETE audit rows (R-15); this owner-defined function
+        # is its only way in, and it refuses periods shorter than the floor (migration 0014).
+        result.audit_minimised, result.audit_deleted = (
+            conn.cursor(row_factory=tuple_row)  # callers pass dict_row and tuple connections
+            .execute(
+                "SELECT minimised, deleted FROM audit_retention(%s, %s)",
+                (p.audit_minimise_days, p.audit_delete_days),
+            )
+            .fetchone()
+        )
 
         # Deleted accounts are anonymised at once (services/users.delete_account); the empty
         # row stays only while audit events may still point at it.

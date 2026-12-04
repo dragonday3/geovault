@@ -16,10 +16,12 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       GEOVAULT_DB_PASSWORD: ${GEOVAULT_DB_PASSWORD:?set GEOVAULT_DB_PASSWORD in .env}
+      GEOVAULT_API_DB_PASSWORD: ${GEOVAULT_API_DB_PASSWORD:?set GEOVAULT_API_DB_PASSWORD in .env}
       GEOVAULT_GEOSERVER_DB_PASSWORD: ${GEOVAULT_GEOSERVER_DB_PASSWORD:?set GEOVAULT_GEOSERVER_DB_PASSWORD in .env}
     tmpfs: [/var/lib/postgresql/data]
     volumes:
       - ./db/init/20_app_role.sh:/docker-entrypoint-initdb.d/20_app_role.sh:ro
+      - ./db/init/25_api_role.sh:/docker-entrypoint-initdb.d/25_api_role.sh:ro
       - ./db/init/30_geoserver_role.sh:/docker-entrypoint-initdb.d/30_geoserver_role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d geovault"]
@@ -35,7 +37,10 @@ services:
       target: test
     image: geovault-api:test
     environment:
+      # Owner role: migrations and test fixtures. The app under test connects as geovault_api,
+      # so every test also proves the runtime grants are sufficient.
       GEOVAULT_DATABASE_URL: postgresql://geovault_app:${GEOVAULT_DB_PASSWORD}@db-test:5432/geovault
+      GEOVAULT_API_DATABASE_URL: postgresql://geovault_api:${GEOVAULT_API_DB_PASSWORD}@db-test:5432/geovault
       GEOVAULT_JWT_SECRET: ${GEOVAULT_JWT_SECRET:?set GEOVAULT_JWT_SECRET in .env}
       GEOVAULT_MFA_KEY: ${GEOVAULT_MFA_KEY:?set GEOVAULT_MFA_KEY in .env}
       GEOVAULT_PHOTO_DIR: /tmp/photos
