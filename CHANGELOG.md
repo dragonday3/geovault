@@ -4,6 +4,27 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Real client addresses behind a reverse proxy (R-14, 2026-12-05)
+- Drill 1 found that behind NAT or a proxy every client shares one address, which blinds
+  per-IP rate limits and the audit log. Uvicorn trusted forwarded headers only from
+  `127.0.0.1`, hard-coded in the Dockerfile. Caddy in another container would not have
+  matched, and the setting was invisible to tests.
+- Forwarded headers are now handled in the app. `GEOVAULT_TRUSTED_PROXIES` lists IPs or CIDRs
+  and defaults to empty, meaning trust nobody. `*`, hostnames and invalid networks are refused
+  at start-up. Uvicorn runs with `--no-proxy-headers`, so there is a single place that decides.
+- The right-most address the proxy did not vouch for wins, so `X-Forwarded-For: <fake>, <real>`
+  records the real one.
+- Tests cover:
+  - the header ignored by default;
+  - a trusted proxy passing the real client address;
+  - forged prefixes;
+  - an untrusted peer sending the header;
+  - two clients behind one proxy keeping separate registration limits;
+  - invalid settings.
+  Mutation-checked: no middleware, trust-all, and no validation each fail. R-14 is closed
+  (register 7/10/9). C4 must set the Caddy
+  container's address.
+
 ### Append-only audit log: separate owner and runtime roles (R-15, 2026-12-05)
 - The API used to connect as `geovault_app`, the schema **owner**. An owner can always re-grant
   itself rights, drop triggers or delete rows, so a compromised API could erase its own audit

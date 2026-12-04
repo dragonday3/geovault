@@ -4,6 +4,7 @@ Secure-by-default: the app refuses to start with a weak JWT secret or token life
 beyond safe bounds, so a misconfiguration fails loudly instead of running insecurely.
 """
 
+import ipaddress
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -38,6 +39,21 @@ class Settings(BaseSettings):
     refresh_token_days: int = Field(default=14, ge=1, le=30)
     # Where privacy requests and complaints go (APP 1.4(e); DPDP s.8(9)). Empty = not configured.
     privacy_contact: str = Field(default="", max_length=200)
+    # Reverse proxies whose X-Forwarded-For / X-Forwarded-Proto are believed (R-14), as
+    # comma-separated IPs or CIDRs: in production, the Caddy container only. Empty (default) =
+    # trust nobody, so a client cannot forge its address to dodge per-IP rate limits.
+    trusted_proxies: str = ""
+
+    @field_validator("trusted_proxies")
+    @classmethod
+    def _proxy_list(cls, v: str) -> str:
+        entries = [e.strip() for e in v.split(",") if e.strip()]
+        for e in entries:
+            try:
+                ipaddress.ip_network(e, strict=False)  # "*" and hostnames fail here, on purpose
+            except ValueError:
+                raise ValueError(f"GEOVAULT_TRUSTED_PROXIES: {e!r} is not an IP address or CIDR") from None
+        return ",".join(entries)
 
     @field_validator("mfa_key")
     @classmethod

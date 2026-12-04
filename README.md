@@ -207,6 +207,11 @@ Gitleaks, private-key detection and file hygiene before every local commit:
 ## Security design (implemented so far)
 
 - **Network exposure:** the API is published on `127.0.0.1` only; the database has no published port.
+- **Client addresses behind a proxy (R-14):** `X-Forwarded-For` is believed only from addresses
+  in `GEOVAULT_TRUSTED_PROXIES`; the default is nobody. The app takes the right-most address
+  the proxy did not vouch for, so a client prepending fake entries changes nothing. Per-IP
+  rate limits and the audit log then see each real client, not the proxy. Tests cover
+  forging, untrusted peers, and separate limits per client behind one proxy.
 - **Least-privilege database roles (R-15):** three roles, none of them superuser.
   - `geovault_app` owns the schema. Only the one-shot `migrate` service uses it.
   - The API connects as `geovault_api`, which has data access only. It cannot change the schema

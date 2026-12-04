@@ -8,6 +8,7 @@ from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app import migrate
 from app.config import Settings, get_settings
@@ -73,6 +74,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_paths=("/docs", "/docs/oauth2-redirect") if settings.docs_enabled else (),
     )
     app.add_middleware(RequestContext)
+    # Outermost: rewrite the client address (and scheme) from X-Forwarded-For/-Proto, but only
+    # for connections from a configured proxy. It takes the right-most address the proxy did not
+    # vouch for, so a client prepending fake entries changes nothing (R-14).
+    if settings.trusted_proxies:
+        app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
     # CORS: deliberately NO CORSMiddleware. The UI is served from the same origin, so the
     # browser's same-origin policy already blocks other sites from reading API responses.
 

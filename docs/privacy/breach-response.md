@@ -255,10 +255,10 @@ A technical drill on the local Docker stack, using a throwaway account (`drill-â
 
 **Finding from the drill: all client addresses were the Docker bridge gateway (`172.21.0.1`).**
 Behind Docker's NAT, or later a reverse proxy, per-IP detection and per-IP rate limits see a
-single address. **Action for C4:** run uvicorn with `--proxy-headers` and
-`--forwarded-allow-ips` set to the proxy (Caddy) only, and test that the real client address
-reaches the audit log. Without that, P3 (credential stuffing) detection is blind in
-production.
+single address. **Fixed 2026-12-05 (R-14):** the app believes `X-Forwarded-For` only from
+`GEOVAULT_TRUSTED_PROXIES`, and tests prove the real client address reaches the audit log.
+**Action for C4:** set it to the Caddy container's address. Without that, P3 (credential
+stuffing) detection is blind in production.
 
 **Not yet exercised:** the people side, meaning timed decisions and drafting notices against
 the 6-hour, 72-hour and 30-day clocks. A tabletop is planned with a second participant before
