@@ -46,6 +46,23 @@ fi
 
 # Ownership and grants (geovault_app owns, geovault_api appends to the audit log, geoserver_ro
 # reads one view) are restored as dumped; the roles themselves come from db/init.
-pg_restore --exit-on-error --dbname="$TARGET_DB" "$work/db.dump"
+# Skip extensions this server cannot install (e.g. postgis_tiger_geocoder, which older PostGIS
+# images added automatically and 16-3.7 no longer ships). The app uses none of them; anything
+# it does need fails loudly below when its objects are created.
+available=$(psql -d "$TARGET_DB" -Atc "SELECT name FROM pg_available_extensions")
+pg_restore --list "$work/db.dump" > "$work/toc"
+for ext in $(sed -n 's/.* EXTENSION - \([a-z0-9_]*\) .*/\1/p' "$work/toc"); do
+    if ! printf '%s\n' "$available" | grep -qx "$ext"; then
+        echo "restore: skipping extension $ext (not installed on this server)" >&2
+        # Its configuration tables' rows (pg_extension_config_dump) go too: no table to hold them.
+        grep " EXTENSION - $ext " "$work/toc" > "$work/one"
+        schema=$(pg_restore --use-list="$work/one" --file=- "$work/db.dump" |
+            sed -n 's/.*CREATE EXTENSION.* WITH SCHEMA \([a-z0-9_]*\);/\1/p')
+        grep -v "EXTENSION.* $ext " "$work/toc" |
+            grep -Ev "(TABLE DATA|SEQUENCE SET) ${schema:-none} " > "$work/toc.new" || true
+        mv "$work/toc.new" "$work/toc"
+    fi
+done
+pg_restore --exit-on-error --use-list="$work/toc" --dbname="$TARGET_DB" "$work/db.dump"
 tar -C "$PHOTO_TARGET" -xf "$work/photos.tar"
 echo "restore: $(basename "$file") -> database $TARGET_DB, photos $PHOTO_TARGET"

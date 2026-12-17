@@ -4,6 +4,24 @@ All notable changes to GeoVault. Format: [Keep a Changelog](https://keepachangel
 
 ## [Unreleased]
 
+### Dependencies (2026-12-17)
+- Merged Dependabot PRs:
+  - #8: pandas 3.1.2, notebooks.
+  - #10: PostGIS 16-3.6 → 16-3.7, still PostgreSQL 16 (16.16). All six image pins, including
+    the backup services, moved together.
+  - #11: cryptography 51.0.1, fastapi 0.165.2, psycopg 3.3.10, psycopg-pool 3.3.4,
+    pydantic-settings 2.16.4, uvicorn 0.56.0, idna, opentelemetry-api.
+- Checked: 421 tests and the CI restore drill pass. The dev database was backed up first, then
+  `ALTER EXTENSION postgis UPDATE` (3.6.4 → 3.7.0) and `postgis_topology` (3.5.2 → 3.7.0).
+- **Found by the restore drill on the dev database:** older PostGIS images installed
+  `postgis_tiger_geocoder` automatically, and 16-3.7 no longer ships it. A backup of an older
+  volume therefore failed to restore on the new image. CI did not catch this because its
+  database is created fresh.
+  - `ops/restore.sh` now skips extensions the target server does not have, with a warning,
+    together with their configuration-table rows. GeoVault uses none of them; a missing
+    extension it does need still fails loudly.
+  - The dev drill now passes: 29,402 places, 28 users and 2 photos identical.
+
 ### Encrypted backups and a restore drill (R-18, 2026-12-05)
 - `ops/backup.sh` writes `backups/geovault-<UTC>.tar.gpg`. It contains a custom-format
   `pg_dump`, a tar of the photos and a SHA-256 manifest, encrypted with GnuPG AES-256 under

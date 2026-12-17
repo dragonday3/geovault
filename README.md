@@ -175,7 +175,9 @@ and restore. After a PostGIS or base-OS change, run these once on an **existing*
 ```powershell
 docker compose up -d db
 # PostGIS: move the extension in the database to the new library version
-docker compose exec db psql -U postgres -d geovault -c "ALTER EXTENSION postgis UPDATE;"
+docker compose exec db psql -U postgres -d geovault -c "ALTER EXTENSION postgis UPDATE;" -c "ALTER EXTENSION postgis_topology UPDATE;"
+# Volumes created by images before 16-3.7 also carry postgis_tiger_geocoder, which 16-3.7 no
+# longer ships and GeoVault never used. It is harmless; ops/restore.sh skips it.
 # If PostgreSQL warns about a "collation version mismatch" (the image's OS/glibc changed):
 # rebuild indexes, then record the new collation version (text sort order can differ).
 docker compose exec db psql -U postgres -d geovault -c "REINDEX DATABASE geovault;" -c "ALTER DATABASE geovault REFRESH COLLATION VERSION;"
