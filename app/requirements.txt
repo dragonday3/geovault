@@ -9,9 +9,9 @@ click==8.5.1
 cryptography==51.0.1
 dnspython==2.9.2
 email-validator==2.4.0
-fastapi==0.165.2
+fastapi==0.168.1
 h11==0.16.0
-idna==3.21
+idna==3.22
 opentelemetry-api==1.46.1
 pillow==13.0.0
 psycopg-binary==3.3.10
@@ -27,4 +27,4 @@ python-multipart==0.0.34
 starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0
-uvicorn==0.56.0
+uvicorn==0.57.0
