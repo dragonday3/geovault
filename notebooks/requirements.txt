@@ -1,5 +1,5 @@
 # Re-identification notebook environment (P3-5). Pinned; run inside notebooks/Dockerfile.
-numpy==2.5.5
+numpy==2.6.0
 pandas==3.1.2
 matplotlib==3.11.2
 pyproj==3.8.0
